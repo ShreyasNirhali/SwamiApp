@@ -34,6 +34,10 @@ import com.example.ui.Screen
 import com.example.utils.ReadingPosition
 import com.example.utils.SettingsManager
 import com.example.ui.components.FontSettingsBottomSheet
+import com.example.ui.components.ListenBar
+import com.example.ui.components.spokenPassage
+import com.example.utils.ReadAloud
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.navigation.NavController
@@ -193,9 +197,17 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
             }
         }
     }
+    val readAloud = viewModel<ReadAloud>()
+    val spoken = readAloud.state.collectAsState().value.current
+    // The list starts with a spacer, so a stanza's place in the list is one more than its index.
+    LaunchedEffect(spoken) { spoken?.let { listState.animateScrollToItem(it + 1) } }
+
     fun openChapter(index: Int) = navController.navigate("charitra_reading/$index") {
         popUpTo(Screen.CharitraReading.route) { inclusive = true }
     }
+
+    val stanzas = Texts.chapter(context, adhyayIndex)?.stanzas
+        ?: listOf("सध्या हा अध्याय उपलब्ध नाही. लवकरच जोडला जाईल.", "॥ श्री स्वामी समर्थ ॥")
 
     Scaffold(
         topBar = {
@@ -221,11 +233,14 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
                     }
                 }
             )
+        },
+        bottomBar = {
+            ListenBar(readAloud, stanzas, startAt = {
+                // Begin at the verse on the screen, or from the top once the chapter has been read.
+                if (listState.canScrollForward) listState.firstVisibleItemIndex - 1 else 0
+            })
         }
     ) { padding ->
-        val stanzas = Texts.chapter(context, adhyayIndex)?.stanzas
-            ?: listOf("सध्या हा अध्याय उपलब्ध नाही. लवकरच जोडला जाईल.", "॥ श्री स्वामी समर्थ ॥")
-        
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -245,7 +260,7 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
                         fontWeight = if (isBold) FontWeight.Bold else FontWeight.Normal
                     ),
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().spokenPassage(spoken == i),
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(24.dp))

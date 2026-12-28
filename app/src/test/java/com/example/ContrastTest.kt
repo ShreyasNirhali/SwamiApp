@@ -2,7 +2,9 @@ package com.example
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import com.example.ui.components.SPOKEN_ALPHA
 import com.example.ui.theme.DarkColorScheme
 import com.example.ui.theme.DarkHeaderEnd
 import com.example.ui.theme.DeepSaffron
@@ -33,7 +35,12 @@ class ContrastTest {
 
   private fun checkScheme(scheme: ColorScheme) {
     with(scheme) {
+      val mark = primaryContainer.copy(alpha = SPOKEN_ALPHA)
       listOf(
+        Triple("text being read aloud", onBackground, mark.compositeOver(background)),
+        Triple("heading being read aloud", primary, mark.compositeOver(background)),
+        Triple("question being read aloud", primary, mark.compositeOver(surfaceVariant)),
+        Triple("answer being read aloud", onSurfaceVariant, mark.compositeOver(surfaceVariant)),
         Triple("primary on background", primary, background),
         Triple("primary on card", primary, surface),
         Triple("primary on pale card", primary, surfaceVariant),
