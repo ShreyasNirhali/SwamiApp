@@ -19,9 +19,8 @@ class ContentTest {
   private val chapters by lazy { List(Texts.CHAPTER_COUNT) { Texts.chapter(context, it)!! } }
   private val prayers by lazy { Texts.aartis(context) + Texts.stotras(context) }
 
-  private val otherScript = Regex("""[\p{L}\p{M}&&[^\u0900-\u097F]]""")
-  // Verses 1.60 and 5.30 are typed with the English digit 0.
-  private val verseNumber = Regex("""॥\s*([\d०-९]+)\s*॥$""")
+  private val otherScript = Regex("""[\p{L}\p{M}\p{Nd}&&[^\u0900-\u097F]]""")
+  private val verseNumber = Regex("""॥\s*([०-९]+)\s*॥$""")
 
   /** Chapter 16 quotes three Sanskrit verses that have their own numbers, 1 to 3. */
   private val quotedVerses = setOf("गुरुर्ब्रह्माः", "आकाशात", "इदमेव")
@@ -83,7 +82,7 @@ class ContentTest {
   }
 
   @Test
-  fun `texts contain only Devanagari letters`() {
+  fun `texts contain only Devanagari letters and digits`() {
     chapters.forEachIndexed { i, chapter ->
       (chapter.stanzas + chapter.description).forEach {
         assertFalse("chapter ${i + 1}: $it", otherScript.containsMatchIn(it))
