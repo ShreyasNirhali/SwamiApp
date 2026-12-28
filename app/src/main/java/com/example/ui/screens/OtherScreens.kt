@@ -225,6 +225,7 @@ fun ParayanPaddhatiScreen(navController: NavController) {
                             text = question,
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontSize = (fontSize + 2).sp,
+                                lineHeight = ((fontSize + 2) * 1.5f).sp,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                             ),
                             color = MaterialTheme.colorScheme.onSurface
@@ -234,6 +235,7 @@ fun ParayanPaddhatiScreen(navController: NavController) {
                             text = answer,
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = fontSize.sp,
+                                lineHeight = (fontSize * 1.6f).sp,
                                 fontWeight = if (isBold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -537,6 +539,7 @@ fun ExpandableQuestionCard(
                     text = question,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = (fontSize + 2).sp,
+                        lineHeight = ((fontSize + 2) * 1.5f).sp,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                     ),
                     color = MaterialTheme.colorScheme.primary,
@@ -554,6 +557,7 @@ fun ExpandableQuestionCard(
                     text = answer,
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = fontSize.sp,
+                        lineHeight = (fontSize * 1.6f).sp,
                         fontWeight = if (isBold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal
                     ),
                     textAlign = TextAlign.Justify,

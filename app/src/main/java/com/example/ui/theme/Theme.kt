@@ -22,9 +22,13 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = TextLight,
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = SaffronOrange,
+internal val LightColorScheme = lightColorScheme(
+    primary = DeepSaffron,
+    primaryContainer = SoftGold,
+    onPrimaryContainer = DarkBrown,
     secondary = SoftGold,
+    secondaryContainer = SoftGold,
+    onSecondaryContainer = DarkBrown,
     tertiary = SaffronDark,
     background = WarmIvory,
     surface = LightSurface,
@@ -32,6 +36,15 @@ private val LightColorScheme = lightColorScheme(
     onSecondary = DarkBrown,
     onBackground = DarkBrown,
     onSurface = DarkBrown,
+    surfaceVariant = LightSurfaceVariant,
+    onSurfaceVariant = MediumBrown,
+    surfaceContainerLowest = WarmIvory,
+    surfaceContainerLow = PaleIvory,
+    surfaceContainer = PaleIvory,
+    surfaceContainerHigh = LightSurfaceVariant,
+    surfaceContainerHighest = LightSurfaceVariant,
+    outline = SandOutline,
+    outlineVariant = SandOutlineLight,
 )
 
 @Composable

@@ -68,6 +68,7 @@ fun StotraReadingScreen(navController: NavController, stotraId: Int) {
                 text = stotra.title,
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontSize = (fontSize + 4).sp,
+                    lineHeight = ((fontSize + 4) * 1.4f).sp,
                     fontWeight = FontWeight.Bold
                 ),
                 color = MaterialTheme.colorScheme.primary,
