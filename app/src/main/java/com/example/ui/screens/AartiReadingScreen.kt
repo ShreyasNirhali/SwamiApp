@@ -18,16 +18,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
-import com.example.data.AartiData
+import com.example.data.Texts
 import com.example.utils.SettingsManager
 import com.example.ui.components.FontSettingsBottomSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AartiReadingScreen(navController: NavController, aartiId: Int) {
-    val aarti = AartiData.aartiList.find { it.id == aartiId } ?: return
-
     val context = LocalContext.current
+    val aarti = Texts.aartis(context).find { it.id == aartiId } ?: return
+
     val settingsManager = remember { SettingsManager.getInstance(context) }
     val fontSize by settingsManager.fontSize.collectAsState()
     val isBold by settingsManager.isBold.collectAsState()
