@@ -39,8 +39,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         
-        checkNotificationPermissionAndSchedule()
-        
+        // Not when the screen is only rotated, so that the question does not come back each time.
+        if (savedInstanceState == null) checkNotificationPermissionAndSchedule()
+
         val settingsManager = SettingsManager.getInstance(this)
         setContent {
             val darkMode by settingsManager.darkMode.collectAsState()

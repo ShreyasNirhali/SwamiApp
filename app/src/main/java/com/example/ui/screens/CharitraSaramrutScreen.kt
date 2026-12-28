@@ -56,7 +56,7 @@ fun CharitraSaramrutScreen(navController: NavController) {
                 title = { Text("श्री स्वामी चरित्र सारामृत") },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "मागे जा")
                     }
                 }
             )
@@ -144,7 +144,7 @@ fun AdhyayCard(title: String, onClick: () -> Unit) {
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Read",
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
         }
@@ -215,7 +215,7 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "मागे जा")
                     }
                 },
                 actions = {
@@ -224,12 +224,12 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
                     }) {
                         Icon(
                             imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            contentDescription = "Bookmark",
+                            contentDescription = if (isBookmarked) "बुकमार्क काढा" else "बुकमार्क करा",
                             tint = if (isBookmarked) MaterialTheme.colorScheme.primary else LocalContentColor.current
                         )
                     }
                     IconButton(onClick = { showFontSettings = true }) {
-                        Icon(imageVector = Icons.Default.FormatSize, contentDescription = "Font Settings")
+                        Icon(imageVector = Icons.Default.FormatSize, contentDescription = "अक्षर मांडणी")
                     }
                 }
             )

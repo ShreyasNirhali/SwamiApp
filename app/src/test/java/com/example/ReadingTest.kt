@@ -49,7 +49,7 @@ class ReadingTest {
   }
 
   private fun goBack() {
-    rule.onNodeWithContentDescription("Back").performClick()
+    rule.onNodeWithContentDescription("मागे जा").performClick()
     rule.waitForIdle()
   }
 
@@ -98,8 +98,8 @@ class ReadingTest {
 
   @Test
   fun `the home button switches dark mode`() {
-    rule.onNodeWithContentDescription("Dark mode").performClick()
+    rule.onNodeWithContentDescription("रात्र वाचन सुरू करा").performClick()
     assertTrue(settings.darkMode.value)
-    rule.onNodeWithContentDescription("Light mode").assertIsDisplayed()
+    rule.onNodeWithContentDescription("रात्र वाचन बंद करा").assertIsDisplayed()
   }
 }

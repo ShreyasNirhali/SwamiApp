@@ -57,7 +57,7 @@ class ScreensTest {
   @Test
   fun `home share button shares the Play Store link`() {
     show { HomeScreen(it) }
-    rule.onNodeWithContentDescription("Share App").performClick()
+    rule.onNodeWithContentDescription("ॲप शेअर करा").performClick()
     val chooser = shadowOf(rule.activity).nextStartedActivity
     assertEquals(Intent.ACTION_CHOOSER, chooser.action)
     @Suppress("DEPRECATION")

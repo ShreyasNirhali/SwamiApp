@@ -44,10 +44,10 @@ class DailyQuoteWorker(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                "Daily Swami Quote",
+                "रोजचा सुविचार",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Daily inspirational quotes from Swami Samarth"
+                description = "रोज सकाळी स्वामींचा एक सुविचार"
             }
             notificationManager.createNotificationChannel(channel)
         }
@@ -64,7 +64,7 @@ class DailyQuoteWorker(
         )
 
         val builder = NotificationCompat.Builder(applicationContext, channelId)
-            .setSmallIcon(R.mipmap.ic_launcher) // Fallback to launcher icon, preferably should be a simple transparent icon
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("श्री स्वामी समर्थ")
             .setContentText(quote)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

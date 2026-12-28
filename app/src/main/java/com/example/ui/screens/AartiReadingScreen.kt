@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
@@ -55,10 +56,10 @@ fun AartiReadingScreen(navController: NavController, aartiId: Int) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(aarti.title, maxLines = 1) },
+                title = { Text(aarti.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "मागे जा")
                     }
                 },
                 actions = {
@@ -71,10 +72,10 @@ fun AartiReadingScreen(navController: NavController, aartiId: Int) {
                         val shareIntent = Intent.createChooser(sendIntent, null)
                         context.startActivity(shareIntent)
                     }) {
-                        Icon(imageVector = Icons.Default.Share, contentDescription = "Share")
+                        Icon(imageVector = Icons.Default.Share, contentDescription = "शेअर करा")
                     }
                     IconButton(onClick = { showFontSettings = true }) {
-                        Icon(imageVector = Icons.Default.FormatSize, contentDescription = "Font Settings")
+                        Icon(imageVector = Icons.Default.FormatSize, contentDescription = "अक्षर मांडणी")
                     }
                 }
             )

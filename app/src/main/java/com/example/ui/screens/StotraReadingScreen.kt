@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
@@ -51,15 +52,15 @@ fun StotraReadingScreen(navController: NavController, stotraId: Int) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stotra.title) },
+                title = { Text(stotra.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "मागे जा")
                     }
                 },
                 actions = {
                     IconButton(onClick = { showFontSettings = true }) {
-                        Icon(imageVector = Icons.Default.FormatSize, contentDescription = "Font Settings")
+                        Icon(imageVector = Icons.Default.FormatSize, contentDescription = "अक्षर मांडणी")
                     }
                 }
             )

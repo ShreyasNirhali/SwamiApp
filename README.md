@@ -31,4 +31,4 @@ of the verses, and lists the ones that still have to be checked against a printe
 The reading pages are read aloud with the Marathi text-to-speech voice of the phone. `SpokenText.kt`
 decides how the verse marks and numbers are spoken; it never changes the texts themselves.
 
-GitHub runs the tests, lint and a debug build on every pull request (`.github/workflows/checks.yml`).
+GitHub runs the tests, lint, and a debug and a release build on every pull request (`.github/workflows/checks.yml`).

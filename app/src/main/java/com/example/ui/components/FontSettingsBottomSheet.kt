@@ -57,7 +57,7 @@ fun FontSettingsBottomSheet(
                         onFontSizeChange(18f)
                         onIsBoldChange(false)
                     }) {
-                        Icon(imageVector = Icons.Default.Refresh, contentDescription = "Reset")
+                        Icon(imageVector = Icons.Default.Refresh, contentDescription = "मूळ मांडणी")
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
