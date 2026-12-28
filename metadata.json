@@ -1,6 +1,0 @@
-{
-  "name": "श्री स्वामी समर्थ",
-  "description": "भक्ती आणि आध्यात्मिक सेवा ॲप",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

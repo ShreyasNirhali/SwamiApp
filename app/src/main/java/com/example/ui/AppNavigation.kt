@@ -3,9 +3,6 @@ package com.example.ui
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocalFlorist
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.TempleHindu
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,9 +20,6 @@ import com.example.ui.screens.*
 
 sealed class Screen(val route: String, val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     object Home : Screen("home", "मुख्यपृष्ठ", Icons.Filled.Home)
-    object Bhakti : Screen("bhakti", "भक्ती", Icons.Filled.LocalFlorist)
-    object Mandir : Screen("mandir", "मंदिर", Icons.Filled.TempleHindu)
-    object Profile : Screen("profile", "प्रोफाइल", Icons.Filled.Person)
     
     // Sub-screens
     object CharitraSaramrut : Screen("charitra_saramrut", "श्री स्वामी चरित्र सारामृत")
@@ -38,7 +32,6 @@ sealed class Screen(val route: String, val title: String, val icon: androidx.com
     object Japamala : Screen("japamala", "जपमाळ")
     object Falshruti : Screen("falshruti", "फलश्रुती")
     object SwaminVishayiMahiti : Screen("swamin_vishayi_mahiti", "स्वामींविषयी माहिती")
-    object Utsav : Screen("utsav", "उत्सव")
     object AboutUs : Screen("about_us", "आमच्याबद्दल")
 }
 
@@ -53,15 +46,6 @@ fun AppNavigation() {
     ) {
         composable(Screen.Home.route) {
             HomeScreen(navController = navController)
-        }
-        composable(Screen.Bhakti.route) {
-            BhaktiScreen(navController = navController)
-        }
-        composable(Screen.Mandir.route) {
-            MandirScreen(navController = navController)
-        }
-        composable(Screen.Profile.route) {
-            ProfileScreen(navController = navController)
         }
         
         // Sub-screens
@@ -93,7 +77,6 @@ fun AppNavigation() {
         composable(Screen.Japamala.route) { JapamalaScreen(navController = navController) }
         composable(Screen.Falshruti.route) { FalshrutiScreen(navController = navController) }
         composable(Screen.SwaminVishayiMahiti.route) { SwaminVishayiMahitiScreen(navController = navController) }
-        composable(Screen.Utsav.route) { UtsavScreen(navController = navController) }
         composable(Screen.AboutUs.route) { AboutUsScreen(navController = navController) }
     }
 }

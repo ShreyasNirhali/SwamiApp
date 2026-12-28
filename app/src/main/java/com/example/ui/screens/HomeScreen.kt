@@ -127,7 +127,7 @@ fun HomeScreen(navController: NavController) {
             ) {
                 Icon(
                     imageVector = Icons.Default.Share,
-                    contentDescription = "Share App",
+                    contentDescription = "ॲप शेअर करा",
                     tint = Color.White
                 )
             }
@@ -137,7 +137,7 @@ fun HomeScreen(navController: NavController) {
             ) {
                 Icon(
                     imageVector = if (darkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                    contentDescription = if (darkMode) "Light mode" else "Dark mode",
+                    contentDescription = if (darkMode) "रात्र वाचन बंद करा" else "रात्र वाचन सुरू करा",
                     tint = Color.White
                 )
             }
@@ -194,13 +194,12 @@ fun HomeScreen(navController: NavController) {
 
         // Action Cards
         item { DashboardCard("श्री स्वामी चरित्र सारामृत", R.drawable.shree_swami_charitra_saramrut_icon, "एकूण २१ अध्याय") { navController.navigate(Screen.CharitraSaramrut.route) } }
-        item { DashboardCard("स्वामी आरती संग्रह", R.drawable.aarti_sangrah_icon, "श्रींच्या आरत्या व मंत्रपुष्पांजली") { navController.navigate(Screen.AartiSangrah.route) } }
+        item { DashboardCard("स्वामी आरती संग्रह", R.drawable.aarti_sangrah_icon, "तारक मंत्र, आरत्या व प्रार्थना") { navController.navigate(Screen.AartiSangrah.route) } }
         item { DashboardCard("स्तोत्र आणि मंत्र", R.drawable.stotra_ani_mantra_sangrah_icon, "स्तवन, तारक मंत्र, स्तोत्र, अष्टक इत्यादी") { navController.navigate(Screen.StotraMantraSangrah.route) } }
         item { DashboardCard("पारायण पद्धती", R.drawable.parayan_padhhati_icon, "पारायण विधी") { navController.navigate(Screen.ParayanPaddhati.route) } }
         item { DashboardCard("जपमाळ", R.drawable.japamal_icon, "मनःशांतीसाठी") { navController.navigate(Screen.Japamala.route) } }
         item { DashboardCard("फलश्रुती", R.drawable.fulshruti_icon, "अध्याय वाचनाचे फायदे") { navController.navigate(Screen.Falshruti.route) } }
         item { DashboardCard("स्वामींविषयी माहिती", R.drawable.swamin_vishayi_mahiti_icon, "स्वामी समर्थ कसे प्रकट झाले?") { navController.navigate(Screen.SwaminVishayiMahiti.route) } }
-        item { DashboardIconCard("आमची नवीन अ‍ॅप्स पहा", Icons.Default.Smartphone, "लवकरच येत आहेत...") { } }
         item { DashboardIconCard("आमच्याबद्दल", Icons.Default.Info, "माहिती") { navController.navigate(Screen.AboutUs.route) } }
     }
 }
@@ -261,7 +260,7 @@ fun DashboardIconCard(title: String, iconVector: androidx.compose.ui.graphics.ve
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Go",
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
             )
         }
@@ -390,7 +389,7 @@ fun DashboardCard(title: String, iconResId: Int, subtitle: String? = null, onCli
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Go",
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
             )
         }

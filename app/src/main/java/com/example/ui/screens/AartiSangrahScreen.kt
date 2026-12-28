@@ -30,7 +30,7 @@ fun AartiSangrahScreen(navController: NavController) {
                 title = { Text("स्वामी आरती संग्रह") },
                 navigationIcon = {
                     IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "मागे जा")
                     }
                 }
             )
@@ -79,7 +79,7 @@ fun AartiSangrahScreen(navController: NavController) {
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "Read",
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
                         )
                     }
