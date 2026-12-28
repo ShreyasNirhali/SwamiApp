@@ -4,7 +4,8 @@ import androidx.compose.ui.graphics.Color
 
 // Light Theme Colors
 val WarmIvory = Color(0xFFFFF9EC) // warm ivory
-val SaffronOrange = Color(0xFFD98B00) // saffron/golden orange
+val DeepSaffron = Color(0xFFA04000) // readable as text on ivory and light orange
+val HeaderSaffron = Color(0xFFC24E00) // brighter end of the home header, still readable under white text
 val SoftGold = Color(0xFFF4C95D) // soft devotional gold
 val DarkBrown = Color(0xFF4A3020) // dark brown
 
@@ -15,6 +16,11 @@ val Gold = Color(0xFFFFD700)
 
 val LightBackground = WarmIvory
 val LightSurface = Color(0xFFFFDDB3) // Light Orange
+val LightSurfaceVariant = Color(0xFFFFE8C7) // paler card
+val PaleIvory = Color(0xFFFFF3DD) // sheets and menus
+val MediumBrown = Color(0xFF6B4A34) // secondary text
+val SandOutline = Color(0xFF9A7B5F)
+val SandOutlineLight = Color(0xFFE3C9A5)
 val TextDark = DarkBrown
 
 // Dark Theme Colors

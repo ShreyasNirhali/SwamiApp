@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.R
 import com.example.ui.Screen
+import com.example.ui.theme.HeaderSaffron
 import androidx.compose.foundation.Image
 import com.example.data.BookmarkManager
 import com.example.data.SaramrutData
@@ -69,7 +70,7 @@ fun HomeScreen(navController: NavController) {
                     brush = Brush.horizontalGradient(
                         colors = listOf(
                             MaterialTheme.colorScheme.primary,
-                            Color(0xFFFF9800)
+                            HeaderSaffron
                         )
                     )
                 )
@@ -182,7 +183,7 @@ fun DashboardIconCard(title: String, iconVector: androidx.compose.ui.graphics.ve
             ) {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(64.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f)),
                     contentAlignment = Alignment.Center
@@ -190,7 +191,7 @@ fun DashboardIconCard(title: String, iconVector: androidx.compose.ui.graphics.ve
                     Icon(
                         imageVector = iconVector,
                         contentDescription = title,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(32.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -199,16 +200,14 @@ fun DashboardIconCard(title: String, iconVector: androidx.compose.ui.graphics.ve
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     if (subtitle != null) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                            maxLines = 1
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                         )
                     }
                 }
@@ -232,15 +231,15 @@ fun BookmarkedAdhyayCard(adhyayIndex: Int, onClick: () -> Unit) {
     
     Card(
         modifier = Modifier
-            .width(160.dp)
-            .height(200.dp)
+            .width(190.dp)
+            .heightIn(min = 220.dp)
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = Color(0xFF8B5A2B)), // Brownish wood color
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -254,10 +253,11 @@ fun BookmarkedAdhyayCard(adhyayIndex: Int, onClick: () -> Unit) {
                 text = description,
                 color = Color(0xFFFFEAC0),
                 style = MaterialTheme.typography.bodySmall,
+                minLines = 2,
                 maxLines = 2,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(12.dp))
             Image(
                 painter = painterResource(id = R.drawable.swami_custom),
                 contentDescription = null,
@@ -312,7 +312,7 @@ fun DashboardCard(title: String, iconResId: Int, subtitle: String? = null, onCli
             ) {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(64.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f)),
                     contentAlignment = Alignment.Center
@@ -329,16 +329,14 @@ fun DashboardCard(title: String, iconResId: Int, subtitle: String? = null, onCli
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     if (subtitle != null) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                            maxLines = 1
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                         )
                     }
                 }
