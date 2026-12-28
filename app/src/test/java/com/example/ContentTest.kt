@@ -8,7 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class ContentTest {
-  private val latin = Regex("[A-Za-z]")
+  private val otherScript = Regex("""[\p{L}\p{M}&&[^\u0900-\u097F]]""")
 
   @Test
   fun `all 21 chapters are present`() {
@@ -16,11 +16,12 @@ class ContentTest {
   }
 
   @Test
-  fun `texts contain no Latin letters`() {
+  fun `texts contain only Devanagari letters`() {
     SaramrutData.adhyayList.forEachIndexed { i, text ->
-      assertFalse("chapter ${i + 1}", latin.containsMatchIn(text))
+      assertFalse("chapter ${i + 1}", otherScript.containsMatchIn(text))
+      assertFalse("description ${i + 1}", otherScript.containsMatchIn(SaramrutData.getAdhyayDescription(i)))
     }
-    AartiData.aartiList.forEach { assertFalse(it.title, latin.containsMatchIn(it.content)) }
-    StotraData.stotraList.forEach { assertFalse(it.title, latin.containsMatchIn(it.content)) }
+    AartiData.aartiList.forEach { assertFalse(it.title, otherScript.containsMatchIn(it.content)) }
+    StotraData.stotraList.forEach { assertFalse(it.title, otherScript.containsMatchIn(it.content)) }
   }
 }
