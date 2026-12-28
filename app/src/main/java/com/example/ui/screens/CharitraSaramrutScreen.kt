@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.text.style.TextAlign
-import com.example.data.SaramrutData
+import com.example.data.Texts
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.ui.platform.LocalContext
@@ -172,7 +172,7 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
 
     var showFontSettings by remember { mutableStateOf(false) }
 
-    val lastChapter = SaramrutData.adhyayList.lastIndex
+    val lastChapter = Texts.CHAPTER_COUNT - 1
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = remember {
             settingsManager.readingPosition.value?.takeIf { it.chapter == adhyayIndex }?.item ?: 0
@@ -223,8 +223,8 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
             )
         }
     ) { padding ->
-        val fullText = SaramrutData.getAdhyayContent(adhyayIndex).replace(Regex("""(॥\s*[\d०-९]+\s*॥)"""), "$1\n\n")
-        val stanzas = fullText.split("\n\n").filter { it.isNotBlank() }
+        val stanzas = Texts.chapter(context, adhyayIndex)?.stanzas
+            ?: listOf("सध्या हा अध्याय उपलब्ध नाही. लवकरच जोडला जाईल.", "॥ श्री स्वामी समर्थ ॥")
         
         LazyColumn(
             state = listState,
@@ -238,7 +238,7 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
             }
             items(stanzas.size) { i ->
                 Text(
-                    text = stanzas[i].trim(),
+                    text = stanzas[i],
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = fontSize.sp,
                         lineHeight = (fontSize * 1.6f).sp,

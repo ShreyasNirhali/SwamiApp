@@ -46,7 +46,7 @@ import com.example.ui.theme.HeaderSaffron
 import com.example.utils.SettingsManager
 import androidx.compose.foundation.Image
 import com.example.data.BookmarkManager
-import com.example.data.SaramrutData
+import com.example.data.Texts
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -186,8 +186,8 @@ fun HomeScreen(navController: NavController) {
                 DashboardIconCard(
                     title = "वाचन सुरू ठेवा",
                     iconVector = Icons.AutoMirrored.Filled.MenuBook,
-                    subtitle = SaramrutData.getAdhyayShortTitle(position.chapter) + ": " +
-                        SaramrutData.getAdhyayDescription(position.chapter)
+                    subtitle = Texts.chapterTitle(position.chapter) + ": " +
+                        Texts.chapter(context, position.chapter)?.description.orEmpty()
                 ) { navController.navigate("charitra_reading/${position.chapter}") }
             }
         }
@@ -273,8 +273,8 @@ fun DashboardIconCard(title: String, iconVector: androidx.compose.ui.graphics.ve
 
 @Composable
 fun BookmarkedAdhyayCard(adhyayIndex: Int, onClick: () -> Unit) {
-    val title = SaramrutData.getAdhyayShortTitle(adhyayIndex)
-    val description = SaramrutData.getAdhyayDescription(adhyayIndex)
+    val title = Texts.chapterTitle(adhyayIndex)
+    val description = Texts.chapter(LocalContext.current, adhyayIndex)?.description.orEmpty()
     
     Card(
         modifier = Modifier

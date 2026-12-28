@@ -98,6 +98,8 @@ fun ProfileScreen(navController: NavController) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StotraMantraSangrahScreen(navController: NavController) {
+    val stotras = com.example.data.Texts.stotras(LocalContext.current)
+
     Scaffold(
         topBar = { 
             TopAppBar(
@@ -119,7 +121,7 @@ fun StotraMantraSangrahScreen(navController: NavController) {
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                items(com.example.data.StotraData.stotraList) { stotra ->
+                items(stotras) { stotra ->
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()

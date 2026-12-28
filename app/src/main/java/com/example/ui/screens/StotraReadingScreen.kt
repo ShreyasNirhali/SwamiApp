@@ -16,16 +16,16 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.compose.ui.text.font.FontWeight
-import com.example.data.StotraData
+import com.example.data.Texts
 import com.example.utils.SettingsManager
 import com.example.ui.components.FontSettingsBottomSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StotraReadingScreen(navController: NavController, stotraId: Int) {
-    val stotra = StotraData.stotraList.find { it.id == stotraId }
-
     val context = LocalContext.current
+    val stotra = Texts.stotras(context).find { it.id == stotraId }
+
     val settingsManager = remember { SettingsManager.getInstance(context) }
     val fontSize by settingsManager.fontSize.collectAsState()
     val isBold by settingsManager.isBold.collectAsState()
