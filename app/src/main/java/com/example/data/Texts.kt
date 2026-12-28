@@ -7,8 +7,11 @@ import org.json.JSONObject
 /** One chapter of the Saramrut. Each stanza is shown as its own paragraph. */
 data class Chapter(val description: String, val stanzas: List<String>)
 
+/** A sung version on the internet, which the app only links to. */
+data class Song(val singer: String, val url: String)
+
 /** An aarti or a stotra. */
-data class Prayer(val id: Int, val title: String, val content: String)
+data class Prayer(val id: Int, val title: String, val content: String, val song: Song? = null)
 
 /** Reads the texts in `assets/texts`. Each file is read once, when it is first needed. */
 object Texts {
@@ -44,7 +47,8 @@ object Texts {
             Prayer(
                 id = prayer.getInt("id"),
                 title = prayer.getString("title"),
-                content = prayer.getJSONArray("lines").strings().joinToString("\n")
+                content = prayer.getJSONArray("lines").strings().joinToString("\n"),
+                song = prayer.optJSONObject("song")?.let { Song(it.getString("singer"), it.getString("url")) }
             )
         }
     }

@@ -18,7 +18,12 @@ import androidx.navigation.NavController
 import androidx.compose.ui.text.font.FontWeight
 import com.example.data.Texts
 import com.example.utils.SettingsManager
+import com.example.utils.paragraphs
 import com.example.ui.components.FontSettingsBottomSheet
+import com.example.ui.components.ListenBar
+import com.example.ui.components.spokenPassage
+import com.example.utils.ReadAloud
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +44,10 @@ fun StotraReadingScreen(navController: NavController, stotraId: Int) {
         return
     }
 
+    val readAloud = viewModel<ReadAloud>()
+    val spoken = readAloud.state.collectAsState().value.current
+    val paragraphs = remember(stotra) { paragraphs(stotra.content) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -54,7 +63,8 @@ fun StotraReadingScreen(navController: NavController, stotraId: Int) {
                     }
                 }
             )
-        }
+        },
+        bottomBar = { ListenBar(readAloud, paragraphs) }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -75,17 +85,21 @@ fun StotraReadingScreen(navController: NavController, stotraId: Int) {
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = stotra.content,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = fontSize.sp,
-                    lineHeight = (fontSize * 1.5f).sp,
-                    fontWeight = if (isBold) FontWeight.Bold else FontWeight.Normal
-                ),
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(48.dp))
+            paragraphs.forEachIndexed { i, paragraph ->
+                Text(
+                    text = paragraph,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = fontSize.sp,
+                        lineHeight = (fontSize * 1.5f).sp,
+                        fontWeight = if (isBold) FontWeight.Bold else FontWeight.Normal
+                    ),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.fillMaxWidth().spokenPassage(spoken == i)
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+            Spacer(modifier = Modifier.height(24.dp))
         }
         
         FontSettingsBottomSheet(
