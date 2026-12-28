@@ -18,7 +18,9 @@ import androidx.compose.ui.unit.dp
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavController
+import com.example.utils.JapaManager
 
 fun Int.toMarathiNumber(): String {
     val englishDigits = "0123456789"
@@ -32,9 +34,13 @@ fun Int.toMarathiNumber(): String {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JapamalaScreen(navController: NavController) {
-    var count by remember { mutableStateOf(0) }
-    var malaCount by remember { mutableStateOf(0) }
     val context = LocalContext.current
+    val japaManager = remember { JapaManager.getInstance(context) }
+    val japa by japaManager.state.collectAsState()
+    LifecycleResumeEffect(japaManager) {
+        japaManager.refresh()
+        onPauseOrDispose { }
+    }
     val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
 
     Scaffold(
@@ -79,7 +85,7 @@ fun JapamalaScreen(navController: NavController) {
             )
             Spacer(modifier = Modifier.weight(1f))
             
-            Text(text = "आजचा जप: ${malaCount.toMarathiNumber()} माळ", style = MaterialTheme.typography.headlineSmall)
+            Text(text = "आजचा जप: ${japa.malas.toMarathiNumber()} माळ", style = MaterialTheme.typography.headlineSmall)
             Spacer(modifier = Modifier.height(48.dp))
             
             Box(
@@ -88,10 +94,7 @@ fun JapamalaScreen(navController: NavController) {
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable {
-                        count++
-                        if (count >= 108) {
-                            count = 0
-                            malaCount++
+                        if (japaManager.addBead()) {
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                                 vibrator.vibrate(VibrationEffect.createOneShot(500, VibrationEffect.DEFAULT_AMPLITUDE))
                             } else {
@@ -110,7 +113,7 @@ fun JapamalaScreen(navController: NavController) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = count.toMarathiNumber(),
+                    text = japa.beads.toMarathiNumber(),
                     style = MaterialTheme.typography.displayLarge,
                     color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.Bold

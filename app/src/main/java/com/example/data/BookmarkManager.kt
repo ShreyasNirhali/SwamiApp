@@ -31,9 +31,4 @@ class BookmarkManager(private val context: Context) {
             preferences[BOOKMARKED_ADHYAYS] = currentSet
         }
     }
-    
-    suspend fun isBookmarked(adhyayIndex: Int): Boolean {
-        // Just a simple helper if needed, but usually we observe the flow.
-        return false // We will use Flow instead
-    }
 }

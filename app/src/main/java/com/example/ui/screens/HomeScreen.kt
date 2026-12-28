@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.foundation.background
@@ -85,7 +86,16 @@ fun HomeScreen(navController: NavController) {
                 modifier = Modifier.padding(start = 16.dp, end = 56.dp)
             )
             IconButton(
-                onClick = { /* Share App Link */ },
+                onClick = {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(
+                            Intent.EXTRA_TEXT,
+                            "श्री स्वामी समर्थ - भक्ती आणि आध्यात्मिक सेवा\nhttps://play.google.com/store/apps/details?id=${context.packageName}"
+                        )
+                    }
+                    context.startActivity(Intent.createChooser(sendIntent, null))
+                },
                 modifier = Modifier.align(Alignment.CenterEnd)
             ) {
                 Icon(
