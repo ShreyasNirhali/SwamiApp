@@ -1,11 +1,15 @@
 package com.example.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.widget.Toast
+import androidx.core.net.toUri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -18,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
+import com.example.data.Song
 import com.example.data.Texts
 import com.example.utils.SettingsManager
 import com.example.utils.paragraphs
@@ -44,7 +49,7 @@ fun AartiReadingScreen(navController: NavController, aartiId: Int) {
     val spoken = readAloud.state.collectAsState().value.current
     val paragraphs = remember(aarti) { paragraphs(aarti.content) }
     val listState = rememberLazyListState()
-    // The list starts with a spacer.
+    // The list starts with the song button and a spacer, as one item.
     LaunchedEffect(spoken) { spoken?.let { listState.animateScrollToItem(it + 1) } }
 
     Scaffold(
@@ -84,6 +89,7 @@ fun AartiReadingScreen(navController: NavController, aartiId: Int) {
                 .padding(horizontal = 16.dp)
         ) {
             item {
+                aarti.song?.let { SongButton(it, Modifier.padding(top = 16.dp)) }
                 Spacer(modifier = Modifier.height(24.dp))
             }
             items(paragraphs.size) { i ->
@@ -113,5 +119,28 @@ fun AartiReadingScreen(navController: NavController, aartiId: Int) {
             isBold = isBold,
             onIsBoldChange = { settingsManager.setIsBold(it) }
         )
+    }
+}
+
+/** Opens the sung version in YouTube, or in the browser when the phone has no YouTube app. */
+@Composable
+private fun SongButton(song: Song, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    OutlinedButton(
+        onClick = {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, song.url.toUri()))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, "YouTube उघडता आले नाही", Toast.LENGTH_LONG).show()
+            }
+        },
+        modifier = modifier.fillMaxWidth().heightIn(min = 64.dp)
+    ) {
+        Icon(Icons.Default.MusicNote, contentDescription = null)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text("गायलेला मंत्र YouTube वर ऐका", style = MaterialTheme.typography.titleMedium)
+            Text("${song.singer} · इंटरनेट लागेल", style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }

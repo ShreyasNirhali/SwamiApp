@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.activity.ComponentActivity
@@ -177,6 +178,15 @@ class ListenTest {
     listen()
     voiceIsReady()
     assertEquals(paragraphs(Texts.aartis(rule.activity)[1].content).map(::spokenText), spoken)
+  }
+
+  @Test
+  fun `the tarak mantra links to its sung version`() {
+    rule.setContent { MyApplicationTheme { AartiReadingScreen(rememberNavController(), 0) } }
+    rule.onNodeWithText("गायलेला मंत्र YouTube वर ऐका").performClick()
+    val opened = shadowOf(rule.activity).nextStartedActivity
+    assertEquals(Intent.ACTION_VIEW, opened.action)
+    assertEquals(Texts.aartis(rule.activity)[0].song!!.url, opened.dataString)
   }
 
   @Test
