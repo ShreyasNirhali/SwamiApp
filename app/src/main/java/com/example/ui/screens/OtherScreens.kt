@@ -475,30 +475,15 @@ fun AboutUsScreen(navController: NavController) {
             
             Spacer(modifier = Modifier.height(32.dp))
             
-            // Placeholder for the uploaded logo
-            // To see the actual logo, upload the image as 'spsn_logo.png' into 'app/src/main/res/drawable/'
-            // via the AI Studio file explorer.
-            val context = LocalContext.current
-            val imageResId = context.resources.getIdentifier("spsn_logo", "drawable", context.packageName)
-            if (imageResId != 0) {
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(id = imageResId),
-                    contentDescription = "SPSN Technologies Logo",
-                    modifier = Modifier
-                        .size(200.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            } else {
-                Text(
-                    text = "SPSN TECHNOLOGIES",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-            
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.spsn_logo),
+                contentDescription = "SPSN Technologies Logo",
+                modifier = Modifier
+                    .size(200.dp)
+                    .clip(RoundedCornerShape(8.dp))
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
             Spacer(modifier = Modifier.height(32.dp))
             
             Text(
