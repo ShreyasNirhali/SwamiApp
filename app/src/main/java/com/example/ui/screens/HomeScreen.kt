@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.app.Activity
 import android.content.Intent
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Info
@@ -10,12 +11,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -27,14 +30,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.navigation.NavController
 import com.example.R
 import com.example.ui.Screen
+import com.example.ui.theme.DarkHeaderEnd
+import com.example.ui.theme.DarkHeaderStart
+import com.example.ui.theme.DeepSaffron
 import com.example.ui.theme.HeaderSaffron
+import com.example.utils.SettingsManager
 import androidx.compose.foundation.Image
 import com.example.data.BookmarkManager
 import com.example.data.SaramrutData
@@ -48,6 +57,18 @@ fun HomeScreen(navController: NavController) {
     val currentDate = SimpleDateFormat("dd MMM yyyy", Locale("mr", "IN")).format(Date())
     
     val context = LocalContext.current
+    val settingsManager = remember { SettingsManager.getInstance(context) }
+    val darkMode by settingsManager.darkMode.collectAsState()
+    val readingPosition by settingsManager.readingPosition.collectAsState()
+
+    // The header is dark in both themes, so this screen needs light status bar icons.
+    val view = LocalView.current
+    DisposableEffect(darkMode) {
+        val bars = (context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
+        bars?.isAppearanceLightStatusBars = false
+        onDispose { bars?.isAppearanceLightStatusBars = !darkMode }
+    }
+
     val bookmarkManager = remember { BookmarkManager(context) }
     val bookmarkedAdhyays by bookmarkManager.bookmarkedAdhyaysFlow.collectAsState(initial = emptySet())
 
@@ -56,10 +77,14 @@ fun HomeScreen(navController: NavController) {
             .fillMaxSize()
             .background(
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFFFFF9EC), // Warm Ivory
-                        Color(0xFFFFEAC0)  // Soft Golden Saffron
-                    )
+                    colors = if (darkMode) {
+                        listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)
+                    } else {
+                        listOf(
+                            Color(0xFFFFF9EC), // Warm Ivory
+                            Color(0xFFFFEAC0)  // Soft Golden Saffron
+                        )
+                    }
                 )
             )
     ) {
@@ -68,10 +93,11 @@ fun HomeScreen(navController: NavController) {
                 .fillMaxWidth()
                 .background(
                     brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary,
-                            HeaderSaffron
-                        )
+                        colors = if (darkMode) {
+                            listOf(DarkHeaderStart, DarkHeaderEnd)
+                        } else {
+                            listOf(DeepSaffron, HeaderSaffron)
+                        }
                     )
                 )
                 .statusBarsPadding()
@@ -82,9 +108,9 @@ fun HomeScreen(navController: NavController) {
                 text = "श्री स्वामी समर्थ - भक्ती आणि आध्यात्मिक सेवा",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimary,
+                color = Color.White,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(start = 16.dp, end = 56.dp)
+                modifier = Modifier.padding(horizontal = 48.dp)
             )
             IconButton(
                 onClick = {
@@ -102,7 +128,17 @@ fun HomeScreen(navController: NavController) {
                 Icon(
                     imageVector = Icons.Default.Share,
                     contentDescription = "Share App",
-                    tint = MaterialTheme.colorScheme.onPrimary
+                    tint = Color.White
+                )
+            }
+            IconButton(
+                onClick = { settingsManager.setDarkMode(!darkMode) },
+                modifier = Modifier.align(Alignment.CenterStart)
+            ) {
+                Icon(
+                    imageVector = if (darkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
+                    contentDescription = if (darkMode) "Light mode" else "Dark mode",
+                    tint = Color.White
                 )
             }
         }
@@ -144,6 +180,17 @@ fun HomeScreen(navController: NavController) {
                     ModernHeader(currentDate = currentDate)
                 }
             }
+
+        readingPosition?.let { position ->
+            item {
+                DashboardIconCard(
+                    title = "वाचन सुरू ठेवा",
+                    iconVector = Icons.AutoMirrored.Filled.MenuBook,
+                    subtitle = SaramrutData.getAdhyayShortTitle(position.chapter) + ": " +
+                        SaramrutData.getAdhyayDescription(position.chapter)
+                ) { navController.navigate("charitra_reading/${position.chapter}") }
+            }
+        }
 
         // Action Cards
         item { DashboardCard("श्री स्वामी चरित्र सारामृत", R.drawable.shree_swami_charitra_saramrut_icon, "एकूण २१ अध्याय") { navController.navigate(Screen.CharitraSaramrut.route) } }

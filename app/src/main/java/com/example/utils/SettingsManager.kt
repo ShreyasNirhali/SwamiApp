@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** Where to resume the Saramrut: a chapter index and the list item that was at the top. */
+data class ReadingPosition(val chapter: Int, val item: Int)
+
 class SettingsManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
 
@@ -25,9 +28,36 @@ class SettingsManager(context: Context) {
         prefs.edit().putBoolean(KEY_IS_BOLD, bold).apply()
     }
 
+    private val _darkMode = MutableStateFlow(prefs.getBoolean(KEY_DARK_MODE, false))
+    val darkMode: StateFlow<Boolean> = _darkMode.asStateFlow()
+
+    fun setDarkMode(dark: Boolean) {
+        _darkMode.value = dark
+        prefs.edit().putBoolean(KEY_DARK_MODE, dark).apply()
+    }
+
+    private val _readingPosition = MutableStateFlow(
+        prefs.getInt(KEY_READING_CHAPTER, -1).takeIf { it >= 0 }
+            ?.let { ReadingPosition(it, prefs.getInt(KEY_READING_ITEM, 0)) }
+    )
+    val readingPosition: StateFlow<ReadingPosition?> = _readingPosition.asStateFlow()
+
+    /** Pass null when there is nothing left to resume. */
+    fun setReadingPosition(position: ReadingPosition?) {
+        if (position == _readingPosition.value) return
+        _readingPosition.value = position
+        prefs.edit()
+            .putInt(KEY_READING_CHAPTER, position?.chapter ?: -1)
+            .putInt(KEY_READING_ITEM, position?.item ?: 0)
+            .apply()
+    }
+
     companion object {
         private const val KEY_FONT_SIZE = "font_size"
         private const val KEY_IS_BOLD = "is_bold"
+        private const val KEY_DARK_MODE = "dark_mode"
+        private const val KEY_READING_CHAPTER = "reading_chapter"
+        private const val KEY_READING_ITEM = "reading_item"
         
         @Volatile
         private var INSTANCE: SettingsManager? = null

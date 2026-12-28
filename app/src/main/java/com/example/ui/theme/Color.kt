@@ -26,5 +26,10 @@ val TextDark = DarkBrown
 // Dark Theme Colors
 val DarkBackground = Color(0xFF140F0A) // Very dark warm grey/brown
 val DarkSurface = Color(0xFF231C16) // Slightly lighter for tiles
+val DarkSurfaceVariant = Color(0xFF33291F)
+val LightSaffron = Color(0xFFFFB067) // readable as text on the dark backgrounds
+val DarkHeaderStart = Color(0xFF5A2A08)
+val DarkHeaderEnd = Color(0xFF7A3A0C)
+val MutedSand = Color(0xFFD9C0A3) // secondary text
 val TextLight = Color(0xFFFFE0B2) // Warm light text for dark theme
 val White = Color(0xFFFFFFFF)
