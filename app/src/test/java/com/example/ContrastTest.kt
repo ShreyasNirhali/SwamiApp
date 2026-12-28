@@ -1,7 +1,11 @@
 package com.example
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.example.ui.theme.DarkColorScheme
+import com.example.ui.theme.DarkHeaderEnd
+import com.example.ui.theme.DeepSaffron
 import com.example.ui.theme.HeaderSaffron
 import com.example.ui.theme.LightColorScheme
 import org.junit.Assert.assertTrue
@@ -15,14 +19,25 @@ class ContrastTest {
   }
 
   @Test
-  fun `text colours are readable on their backgrounds`() {
-    with(LightColorScheme) {
+  fun `light theme text is readable`() = checkScheme(LightColorScheme)
+
+  @Test
+  fun `dark theme text is readable`() = checkScheme(DarkColorScheme)
+
+  @Test
+  fun `white is readable on the home header`() {
+    listOf(DeepSaffron, HeaderSaffron, DarkHeaderEnd).forEach {
+      assertTrue("$it", contrast(Color.White, it) >= 4.5f)
+    }
+  }
+
+  private fun checkScheme(scheme: ColorScheme) {
+    with(scheme) {
       listOf(
         Triple("primary on background", primary, background),
         Triple("primary on card", primary, surface),
         Triple("primary on pale card", primary, surfaceVariant),
-        Triple("white on primary", onPrimary, primary),
-        Triple("white on header", onPrimary, HeaderSaffron),
+        Triple("text on primary", onPrimary, primary),
         Triple("text on background", onBackground, background),
         Triple("text on card", onSurface, surface),
         Triple("secondary text on pale card", onSurfaceVariant, surfaceVariant),

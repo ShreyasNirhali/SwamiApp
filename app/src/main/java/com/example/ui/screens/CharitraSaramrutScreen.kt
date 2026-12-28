@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,6 +30,8 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.BookmarkManager
 import kotlinx.coroutines.launch
+import com.example.ui.Screen
+import com.example.utils.ReadingPosition
 import com.example.utils.SettingsManager
 import com.example.ui.components.FontSettingsBottomSheet
 
@@ -169,6 +172,31 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
 
     var showFontSettings by remember { mutableStateOf(false) }
 
+    val lastChapter = SaramrutData.adhyayList.lastIndex
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = remember {
+            settingsManager.readingPosition.value?.takeIf { it.chapter == adhyayIndex }?.item ?: 0
+        }
+    )
+    LaunchedEffect(adhyayIndex) {
+        snapshotFlow {
+            val atEnd = listState.layoutInfo.totalItemsCount > 0 && !listState.canScrollForward
+            listState.firstVisibleItemIndex to atEnd
+        }.collect { (item, atEnd) ->
+            when {
+                atEnd -> settingsManager.setReadingPosition(
+                    if (adhyayIndex < lastChapter) ReadingPosition(adhyayIndex + 1, 0) else null
+                )
+                // Just opening a chapter does not replace the place saved in another one.
+                item > 1 || settingsManager.readingPosition.value?.chapter == adhyayIndex ->
+                    settingsManager.setReadingPosition(ReadingPosition(adhyayIndex, item))
+            }
+        }
+    }
+    fun openChapter(index: Int) = navController.navigate("charitra_reading/$index") {
+        popUpTo(Screen.CharitraReading.route) { inclusive = true }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -199,6 +227,7 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
         val stanzas = fullText.split("\n\n").filter { it.isNotBlank() }
         
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -222,7 +251,23 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
                 Spacer(modifier = Modifier.height(24.dp))
             }
             item {
-                Spacer(modifier = Modifier.height(32.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (adhyayIndex > 0) {
+                        OutlinedButton(
+                            onClick = { openChapter(adhyayIndex - 1) },
+                            modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+                        ) { Text("मागील अध्याय", textAlign = TextAlign.Center) }
+                    }
+                    if (adhyayIndex < lastChapter) {
+                        Button(
+                            onClick = { openChapter(adhyayIndex + 1) },
+                            modifier = Modifier.weight(1f).heightIn(min = 56.dp)
+                        ) { Text("पुढील अध्याय", textAlign = TextAlign.Center) }
+                    }
+                }
             }
         }
 

@@ -1,15 +1,22 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.utils.SettingsManager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,6 +30,9 @@ fun FontSettingsBottomSheet(
     sheetState: SheetState = rememberModalBottomSheetState()
 ) {
     if (showSheet) {
+        val context = LocalContext.current
+        val settingsManager = remember { SettingsManager.getInstance(context) }
+        val darkMode by settingsManager.darkMode.collectAsState()
         ModalBottomSheet(
             onDismissRequest = onDismiss,
             sheetState = sheetState
@@ -91,6 +101,21 @@ fun FontSettingsBottomSheet(
                             label = { Text("ठळक (Bold)", modifier = Modifier.padding(8.dp)) }
                         )
                     }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = darkMode, role = Role.Switch, onValueChange = settingsManager::setDarkMode),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "रात्र वाचन (Dark Mode)",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(checked = darkMode, onCheckedChange = null)
                 }
                 Spacer(modifier = Modifier.height(32.dp))
             }

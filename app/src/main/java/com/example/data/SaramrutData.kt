@@ -118,7 +118,7 @@ object SaramrutData {
     
     // Remaining adhyays can be empty strings for now
     fun getAdhyayShortTitle(index: Int): String {
-        return "अध्याय ${index + 1}"
+        return "अध्याय " + (index + 1).toString().map { '०' + (it - '0') }.joinToString("")
     }
 
     fun getAdhyayDescription(index: Int): String {

@@ -10,16 +10,29 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Saffron,
-    secondary = Gold,
+internal val DarkColorScheme = darkColorScheme(
+    primary = LightSaffron,
+    onPrimary = DarkBackground,
+    primaryContainer = DarkHeaderEnd,
+    onPrimaryContainer = TextLight,
+    secondary = SoftGold,
+    onSecondary = DarkBackground,
+    secondaryContainer = DarkHeaderEnd,
+    onSecondaryContainer = TextLight,
     tertiary = SaffronDark,
     background = DarkBackground,
-    surface = DarkSurface,
-    onPrimary = White,
-    onSecondary = DarkBackground,
     onBackground = TextLight,
+    surface = DarkSurface,
     onSurface = TextLight,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = MutedSand,
+    surfaceContainerLowest = DarkBackground,
+    surfaceContainerLow = DarkSurface,
+    surfaceContainer = DarkSurface,
+    surfaceContainerHigh = DarkSurfaceVariant,
+    surfaceContainerHighest = DarkSurfaceVariant,
+    outline = SandOutline,
+    outlineVariant = MediumBrown,
 )
 
 internal val LightColorScheme = lightColorScheme(
