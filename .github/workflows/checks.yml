@@ -30,7 +30,8 @@ jobs:
       # Android creates this class by reflection when the app starts. When shrinking removed its
       # constructor, version 1.0 closed before its first screen.
       - name: Check that shrinking kept what the app needs to start
-        run: grep -F 'androidx.work.impl.WorkDatabase_Impl: WorkDatabase_Impl()' app/build/outputs/mapping/release/seeds.txt
+        run: |
+          grep -F 'androidx.work.impl.WorkDatabase_Impl: WorkDatabase_Impl()' app/build/outputs/mapping/release/seeds.txt
       - name: Keep the reports of a failed run
         if: failure()
         uses: actions/upload-artifact@v7
