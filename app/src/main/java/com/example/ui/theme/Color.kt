@@ -33,3 +33,18 @@ val DarkHeaderEnd = Color(0xFF7A3A0C)
 val MutedSand = Color(0xFFD9C0A3) // secondary text
 val TextLight = Color(0xFFFFE0B2) // Warm light text for dark theme
 val White = Color(0xFFFFFFFF)
+
+// The temple pages: the parayan plan, japa history, festivals and reminders. The same in both themes.
+val SanctumDark = Color(0xFF2A0D06) // the inside of a temple by lamplight
+val SanctumLight = Color(0xFF6B270A)
+val LampGold = Color(0xFFFFD98A) // text and lines on the two above
+val LampFlame = Color(0xFFFFB52E)
+val Marigold = Color(0xFFFF9A1F)
+val MarigoldDeep = Color(0xFFE0610A)
+val MangoLeaf = Color(0xFF5E8A3C)
+val NightSky = Color(0xFF14122E)
+val DawnSky = Color(0xFFB4481A)
+val PothiPaper = Color(0xFFF7E6BC) // an old handwritten page
+val PothiEdge = Color(0xFFE3C688)
+val PothiInk = Color(0xFF3A2113)
+val PothiRed = Color(0xFF9C2B12) // the margin lines

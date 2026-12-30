@@ -39,6 +39,10 @@ import com.example.ui.theme.headerBrush
 import com.example.utils.SettingsManager
 import androidx.compose.foundation.Image
 import com.example.data.BookmarkManager
+import com.example.data.DailyThoughts
+import com.example.ui.components.SevaNiches
+import com.example.ui.components.ThoughtLeaf
+import com.example.utils.ShareThought
 import com.example.data.Texts
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -53,6 +57,9 @@ fun HomeScreen(navController: NavController) {
     val settingsManager = remember { SettingsManager.getInstance(context) }
     val darkMode by settingsManager.darkMode.collectAsState()
     val readingPosition by settingsManager.readingPosition.collectAsState()
+
+    val today = rememberToday()
+    val thought = remember(today) { DailyThoughts.of(context, today) }
 
     val bookmarkManager = remember { BookmarkManager(context) }
     val bookmarkedAdhyays by bookmarkManager.bookmarkedAdhyaysFlow.collectAsState(initial = emptySet())
@@ -160,6 +167,8 @@ fun HomeScreen(navController: NavController) {
                 }
             }
 
+        item { SevaNiches(today) { navController.navigate(it.route) } }
+
         readingPosition?.let { position ->
             item {
                 DashboardIconCard(
@@ -169,6 +178,14 @@ fun HomeScreen(navController: NavController) {
                         Texts.chapter(context, position.chapter)?.description.orEmpty()
                 ) { navController.navigate("charitra_reading/${position.chapter}") }
             }
+        }
+
+        item {
+            ThoughtLeaf(
+                thought,
+                onOpen = { navController.navigate("charitra_reading/${thought.chapter}?stanza=${thought.stanza}") },
+                onShare = { context.startActivity(ShareThought.intent(context, thought)) }
+            )
         }
 
         // Action Cards

@@ -9,7 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -31,7 +34,7 @@ sealed class Screen(val route: String, val title: String, val icon: androidx.com
     
     // Sub-screens
     object CharitraSaramrut : Screen("charitra_saramrut", "श्री स्वामी चरित्र सारामृत")
-    object CharitraReading : Screen("charitra_reading/{adhyayIndex}", "वाचन")
+    object CharitraReading : Screen("charitra_reading/{adhyayIndex}?stanza={stanza}", "वाचन")
     object AartiSangrah : Screen("aarti_sangrah", "स्वामी आरती संग्रह")
     object AartiReading : Screen("aarti_reading/{aartiId}", "आरती वाचन")
     object StotraReading : Screen("stotra_reading/{stotraId}", "स्तोत्र वाचन")
@@ -40,23 +43,40 @@ sealed class Screen(val route: String, val title: String, val icon: androidx.com
     object Japamala : Screen("japamala", "जपमाळ")
     object Falshruti : Screen("falshruti", "फलश्रुती")
     object SwaminVishayiMahiti : Screen("swamin_vishayi_mahiti", "स्वामींविषयी माहिती")
+    object ParayanPlan : Screen("parayan_plan", "पारायण दीपमाळ")
+    object JapaHistory : Screen("japa_history", "जप तोरण")
+    object Festivals : Screen("festivals", "उत्सव आणि एकादशी")
+    object Reminders : Screen("reminders", "नित्य सेवेची घंटा")
     object AboutUs : Screen("about_us", "आमच्याबद्दल")
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** These screens have a dark header in both themes. */
+private val darkHeaders = setOf(
+    Screen.Home, Screen.Japamala, Screen.ParayanPlan, Screen.JapaHistory, Screen.Festivals, Screen.Reminders
+).map { it.route }
+
+/** Where notifications may lead. Other apps can start the activity too, so nothing else is accepted. */
+private val openableRoutes = setOf(Screen.Japamala, Screen.ParayanPlan, Screen.Festivals).map { it.route }
+
 @Composable
-fun AppNavigation() {
+fun AppNavigation(openRoute: String? = null) {
     val navController = rememberNavController()
 
-    // These screens have a dark header in both themes, so they need light status bar icons.
+    // A dark header needs light status bar icons.
     val route = navController.currentBackStackEntryAsState().value?.destination?.route
     val view = LocalView.current
     val context = LocalContext.current
     val darkMode by remember { SettingsManager.getInstance(context) }.darkMode.collectAsState()
     LaunchedEffect(route, darkMode) {
         val window = (context as? Activity)?.window ?: return@LaunchedEffect
-        val darkHeader = route == null || route == Screen.Home.route || route == Screen.Japamala.route
+        val darkHeader = route == null || route in darkHeaders
         WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkMode && !darkHeader
+    }
+
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!opened && openRoute in openableRoutes) navController.navigate(openRoute!!)
+        opened = true
     }
 
     NavHost(
@@ -71,10 +91,13 @@ fun AppNavigation() {
         composable(Screen.CharitraSaramrut.route) { CharitraSaramrutScreen(navController = navController) }
         composable(
             route = Screen.CharitraReading.route,
-            arguments = listOf(navArgument("adhyayIndex") { type = NavType.IntType })
+            arguments = listOf(
+                navArgument("adhyayIndex") { type = NavType.IntType },
+                navArgument("stanza") { type = NavType.IntType; defaultValue = -1 }
+            )
         ) { backStackEntry ->
             val adhyayIndex = backStackEntry.arguments?.getInt("adhyayIndex") ?: 0
-            CharitraReadingScreen(navController = navController, adhyayIndex = adhyayIndex)
+            CharitraReadingScreen(navController = navController, adhyayIndex = adhyayIndex, stanza = backStackEntry.arguments?.getInt("stanza")?.takeIf { it >= 0 })
         }
         composable(Screen.AartiSangrah.route) { AartiSangrahScreen(navController = navController) }
         composable(
@@ -96,6 +119,10 @@ fun AppNavigation() {
         composable(Screen.Japamala.route) { JapamalaScreen(navController = navController) }
         composable(Screen.Falshruti.route) { FalshrutiScreen(navController = navController) }
         composable(Screen.SwaminVishayiMahiti.route) { SwaminVishayiMahitiScreen(navController = navController) }
+        composable(Screen.ParayanPlan.route) { ParayanPlanScreen(navController = navController) }
+        composable(Screen.JapaHistory.route) { JapaHistoryScreen(navController = navController) }
+        composable(Screen.Festivals.route) { FestivalsScreen(navController = navController) }
+        composable(Screen.Reminders.route) { RemindersScreen(navController = navController) }
         composable(Screen.AboutUs.route) { AboutUsScreen(navController = navController) }
     }
 }

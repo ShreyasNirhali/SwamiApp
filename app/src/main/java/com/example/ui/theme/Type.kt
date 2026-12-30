@@ -58,3 +58,6 @@ val Typography = Typography(
         letterSpacing = 0.1.sp
     )
 )
+
+/** For verses and temple page titles: letters cut like the ones in printed pothis. */
+val PothiFont = FontFamily(androidx.compose.ui.text.font.Font(com.example.R.font.tiro_devanagari_marathi))

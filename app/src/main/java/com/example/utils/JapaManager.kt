@@ -24,10 +24,11 @@ data class JapaSettings(
 /**
  * Keeps the japa count on the phone so it survives rotation, leaving the screen and restarts.
  * Every mantra has its own count. [JapaState.malas] is today's number and starts again each day.
- * An unfinished mala is kept.
+ * An unfinished mala is kept. Every bead is also added to the day in [history].
  */
 class JapaManager(
     private val prefs: SharedPreferences,
+    private val history: JapaHistory? = null,
     private val now: () -> Date = { Date() }
 ) {
     private val _settings = MutableStateFlow(loadSettings())
@@ -35,6 +36,13 @@ class JapaManager(
 
     private val _state = MutableStateFlow(load())
     val state: StateFlow<JapaState> = _state.asStateFlow()
+
+    init {
+        // Versions before the history kept only today's count. It becomes the first day.
+        if (history != null && history.isEmpty) countedToday()?.let { (beads, malas) ->
+            history.add(beads, malas, settings.value.targetMalas)
+        }
+    }
 
     /** Counts one bead and returns true when it completes a mala. */
     fun addBead(): Boolean {
@@ -91,6 +99,7 @@ class JapaManager(
     fun setTargetMalas(malas: Int) {
         prefs.edit().putInt(KEY_TARGET, malas).apply()
         settingsChanged()
+        history?.changeGoal(malas)
     }
 
     fun setSound(on: Boolean) {
@@ -128,6 +137,8 @@ class JapaManager(
     }
 
     private fun save(next: JapaState) {
+        val before = load()
+        history?.add(next.total - before.total, next.malas - before.malas, settings.value.targetMalas)
         prefs.edit()
             .putInt(key(KEY_BEADS), next.beads)
             .putInt(key(KEY_MALAS), next.malas)
@@ -135,6 +146,18 @@ class JapaManager(
             .putString(key(KEY_DATE), today())
             .apply()
         _state.value = next
+    }
+
+    /** Today's beads and malas of all mantras, or null when there are none. */
+    private fun countedToday(): Pair<Int, Int>? {
+        val today = today()
+        val mantras = prefs.all.filter { (key, value) -> key.startsWith(KEY_DATE) && value == today }
+            .map { it.key.removePrefix(KEY_DATE) }
+        val malas = mantras.sumOf { prefs.getInt(KEY_MALAS + it, 0) }
+        val beads = mantras.sumOf {
+            prefs.getInt(KEY_TOTAL + it, prefs.getInt(KEY_MALAS + it, 0) * 108 + prefs.getInt(KEY_BEADS + it, 0))
+        }
+        return if (beads > 0) beads to malas else null
     }
 
     /** The first mantra keeps the names that version 1.0 used, so that its count is not lost. */
@@ -165,7 +188,8 @@ class JapaManager(
         fun getInstance(context: Context): JapaManager {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: JapaManager(
-                    context.applicationContext.getSharedPreferences("japa", Context.MODE_PRIVATE)
+                    context.applicationContext.getSharedPreferences("japa", Context.MODE_PRIVATE),
+                    JapaHistory.getInstance(context)
                 ).also { INSTANCE = it }
             }
         }

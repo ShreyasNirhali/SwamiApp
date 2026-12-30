@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.MobileOff
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.PlayCircleOutline
@@ -47,6 +48,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavController
 import com.example.data.Mantra
 import com.example.data.Texts
+import com.example.ui.Screen
 import com.example.ui.components.CustomMantraDialog
 import com.example.ui.components.MantraPicker
 import com.example.ui.components.ReadingDialog
@@ -62,7 +64,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 private val BEADS_PER_MALA = listOf(11, 21, 27, 51, 54, 108)
-private val TARGET_MALAS = listOf(1, 2, 3, 5, 7, 11, 16, 21, 51, 108)
+val TARGET_MALAS = listOf(1, 2, 3, 5, 7, 11, 16, 21, 51, 108)
 private val AUTO_SECONDS = listOf(1, 2, 3, 5, 10, 15, 30)
 
 private const val HELP = """• वरच्या चौकटीला स्पर्श करून मंत्र निवडा. यादीच्या शेवटी स्वतःचा मंत्रही लिहिता येतो.
@@ -140,7 +142,9 @@ fun JapamalaScreen(navController: NavController) {
     }
 
     Scaffold(
-        topBar = { JapaTopBar(darkMode) { navController.navigateUp() } },
+        topBar = { JapaTopBar(darkMode, onHistory = { navController.navigate(Screen.JapaHistory.route) { launchSingleTop = true } }) {
+                navController.navigateUp()
+            } },
         bottomBar = {
             JapaBottomBar(
                 autoSeconds = autoSeconds,
@@ -244,7 +248,7 @@ fun JapamalaScreen(navController: NavController) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun JapaTopBar(darkMode: Boolean, onBack: () -> Unit) {
+private fun JapaTopBar(darkMode: Boolean, onHistory: () -> Unit, onBack: () -> Unit) {
     TopAppBar(
         modifier = Modifier.background(headerBrush(darkMode)),
         colors = TopAppBarDefaults.topAppBarColors(
@@ -256,6 +260,12 @@ private fun JapaTopBar(darkMode: Boolean, onBack: () -> Unit) {
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "मागे जा")
+            }
+        },
+        actions = {
+            TextButton(onClick = onHistory, colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
+                Icon(Icons.Default.LocalFlorist, contentDescription = null)
+                Text(" जप नोंद", fontWeight = FontWeight.Bold)
             }
         }
     )
@@ -317,7 +327,7 @@ private fun MantraCard(mantra: Mantra, onChange: () -> Unit, onReadAll: () -> Un
 }
 
 @Composable
-private fun NumberChoice(label: String, value: Int, choices: List<Int>, modifier: Modifier, onChoose: (Int) -> Unit) {
+fun NumberChoice(label: String, value: Int, choices: List<Int>, modifier: Modifier, onChoose: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         Surface(

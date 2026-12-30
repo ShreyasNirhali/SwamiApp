@@ -1,0 +1,222 @@
+package com.example.ui.screens
+
+import android.Manifest
+import android.app.TimePickerDialog
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.navigation.NavController
+import com.example.reminders.ReminderSettings
+import com.example.reminders.ReminderStore
+import com.example.reminders.Reminders
+import com.example.ui.components.HeroText
+import com.example.ui.components.TemplePage
+import com.example.ui.components.bell
+import com.example.ui.theme.DawnSky
+import com.example.ui.theme.NightSky
+import com.example.utils.marathiTime
+import com.example.widget.SevaWidget
+
+/** Two temple bells, one for the morning and one for the evening, and the other notifications. */
+@Composable
+fun RemindersScreen(navController: NavController) {
+    val context = LocalContext.current
+    val store = remember { ReminderStore.getInstance(context) }
+    val settings by store.settings.collectAsState()
+
+    var allowed by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose { }
+    }
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
+
+    fun save(next: ReminderSettings) {
+        store.save(next)
+        Reminders.schedule(context)
+        if (!allowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    fun chooseTime(current: Int, onChosen: (Int) -> Unit) = TimePickerDialog(
+        context, { _, hour, minute -> onChosen(hour * 60 + minute) }, current / 60, current % 60, false
+    ).show()
+
+    val morningSwing = rememberSwing(settings.morning)
+    val eveningSwing = rememberSwing(settings.evening)
+
+    TemplePage(
+        title = "नित्य सेवेची घंटा",
+        onBack = { navController.navigateUp() },
+        sky = listOf(NightSky, DawnSky),
+        hero = {
+            Canvas(
+                Modifier.fillMaxWidth().height(190.dp).padding(horizontal = 24.dp)
+                    .semantics { contentDescription = "सकाळ आणि संध्याकाळच्या दोन घंटा" }
+            ) {
+                val beam = 12.dp.toPx()
+                drawRect(
+                    Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFF8A5A3A), androidx.compose.ui.graphics.Color(0xFF4A2A1A)), 0f, beam),
+                    size = Size(size.width, beam)
+                )
+                bell(Offset(size.width * 0.27f, beam), size.height * 0.9f, settings.morning, morningSwing)
+                bell(Offset(size.width * 0.73f, beam), size.height * 0.9f, settings.evening, eveningSwing)
+            }
+            Spacer(Modifier.height(8.dp))
+            HeroText("जप आणि वाचनाची रोज आठवण")
+        }
+    ) {
+        val side = Modifier.padding(horizontal = 16.dp)
+        if (!allowed) item {
+            Surface(
+                shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = side.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        "फोनमध्ये या ॲपच्या सूचना बंद आहेत, त्यामुळे आठवण येणार नाही.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(
+                        onClick = { context.startActivity(notificationSettings(context.packageName)) },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)
+                    ) { Text("सूचना सुरू करा", fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+        item {
+            BellRow(
+                "सकाळची घंटा", settings.morning, settings.morningTime, side,
+                onSwitch = { save(settings.copy(morning = it)) },
+                onTime = { chooseTime(settings.morningTime) { save(settings.copy(morningTime = it, morning = true)) } }
+            )
+        }
+        item {
+            BellRow(
+                "संध्याकाळची घंटा", settings.evening, settings.eveningTime, side,
+                onSwitch = { save(settings.copy(evening = it)) },
+                onTime = { chooseTime(settings.eveningTime) { save(settings.copy(eveningTime = it, evening = true)) } }
+            )
+        }
+        item {
+            Text(
+                "फोनची बॅटरी वाचवण्यासाठी आठवण कधी कधी थोडी उशिरा येऊ शकते.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground, modifier = side
+            )
+        }
+        item { SectionTitle("इतर सूचना", side) }
+        item {
+            SwitchRow("आजचा विचार", "रोज सकाळी सारामृतातील एक ओवी", settings.thought, side) { save(settings.copy(thought = it)) }
+        }
+        item {
+            SwitchRow("स्वामी उत्सव", "प्रकट दिन, पुण्यतिथी, गुरुपौर्णिमा आणि दत्त जयंतीच्या आदल्या दिवशी", settings.festivals, side) {
+                save(settings.copy(festivals = it))
+            }
+        }
+        item {
+            SwitchRow("एकादशी", "प्रत्येक एकादशीच्या आदल्या दिवशी", settings.ekadashis, side) { save(settings.copy(ekadashis = it)) }
+        }
+        if (SevaWidget.canBePlaced(context)) {
+            item { SectionTitle("फोनच्या होम स्क्रीनवर", side) }
+            item {
+                OutlinedButton(
+                    onClick = { SevaWidget.askToPlace(context) }, modifier = side.fillMaxWidth().heightIn(min = 56.dp)
+                ) { Text("स्वामींचा फोटो आणि आजचा विचार ठेवा") }
+            }
+        }
+    }
+}
+
+/** The bell swings out and comes to rest when it is switched on. */
+@Composable
+private fun rememberSwing(on: Boolean): Float {
+    val swing = remember { Animatable(0f) }
+    var before by remember { mutableStateOf(on) }
+    LaunchedEffect(on) {
+        if (on && !before) {
+            swing.snapTo(16f)
+            swing.animateTo(0f, spring(dampingRatio = 0.12f, stiffness = Spring.StiffnessLow))
+        }
+        before = on
+    }
+    return swing.value
+}
+
+private fun notificationSettings(packageName: String): Intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+} else {
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+}
+
+@Composable
+private fun BellRow(
+    title: String, on: Boolean, time: Int, modifier: Modifier, onSwitch: (Boolean) -> Unit, onTime: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = if (on) BorderStroke(2.dp, MaterialTheme.colorScheme.secondary) else null,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(on, role = Role.Switch, onValueChange = onSwitch),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Switch(checked = on, onCheckedChange = null)
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    marathiTime(time), style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = onTime) { Text("वेळ बदला") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, text: String, on: Boolean, modifier: Modifier, onSwitch: (Boolean) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            Modifier.toggleable(on, role = Role.Switch, onValueChange = onSwitch).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Switch(checked = on, onCheckedChange = null)
+        }
+    }
+}
