@@ -44,6 +44,12 @@ object Days {
     /** Such as "एप्रिल २०२७". */
     fun monthAndYear(day: Long): String = marathi(day, "MMMM yyyy")
 
+    /** Such as "२१ जानेवारी". */
+    fun shortDate(day: Long): String = marathi(day, "d MMMM")
+
+    /** Such as "01-21", the same in every year. */
+    fun monthDay(day: Long): String = format("MM-dd").format(Date(day * MILLIS))
+
     private fun marathi(day: Long, pattern: String): String =
         format(pattern, Locale.Builder().setLanguage("mr").setRegion("IN").build())
             .format(Date(day * MILLIS)).toMarathiDigits()
@@ -60,6 +66,7 @@ fun String.toMarathiDigits(): String = map { if (it in '0'..'9') '०' + (it - '
 fun marathiTime(minutes: Int): String {
     val hour = minutes / 60
     val part = when (hour) {
+        in 0..3 -> "मध्यरात्री"
         in 4..5 -> "पहाटे"
         in 6..11 -> "सकाळी"
         in 12..15 -> "दुपारी"

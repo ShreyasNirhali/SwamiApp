@@ -139,7 +139,12 @@ fun RemindersScreen(navController: NavController) {
         }
         item { SectionTitle("इतर सूचना", side) }
         item {
-            SwitchRow("आजचा विचार", "रोज सकाळी सारामृतातील एक ओवी", settings.thought, side) { save(settings.copy(thought = it)) }
+            BellRow(
+                "आजचा दिवस", settings.today, settings.todayTime, side,
+                text = "सण, तिथी, चंद्रोदय आणि दिनविशेष",
+                onSwitch = { save(settings.copy(today = it)) },
+                onTime = { chooseTime(settings.todayTime) { save(settings.copy(todayTime = it, today = true)) } }
+            )
         }
         item {
             SwitchRow("स्वामी उत्सव", "प्रकट दिन, पुण्यतिथी, गुरुपौर्णिमा आणि दत्त जयंतीच्या आदल्या दिवशी", settings.festivals, side) {
@@ -154,7 +159,7 @@ fun RemindersScreen(navController: NavController) {
             item {
                 OutlinedButton(
                     onClick = { SevaWidget.askToPlace(context) }, modifier = side.fillMaxWidth().heightIn(min = 56.dp)
-                ) { Text("स्वामींचा फोटो आणि आजचा विचार ठेवा") }
+                ) { Text("स्वामींचा फोटो आणि सुविचार ठेवा") }
             }
         }
     }
@@ -183,7 +188,8 @@ private fun notificationSettings(packageName: String): Intent = if (Build.VERSIO
 
 @Composable
 private fun BellRow(
-    title: String, on: Boolean, time: Int, modifier: Modifier, onSwitch: (Boolean) -> Unit, onTime: () -> Unit
+    title: String, on: Boolean, time: Int, modifier: Modifier, text: String? = null,
+    onSwitch: (Boolean) -> Unit, onTime: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -196,7 +202,12 @@ private fun BellRow(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(on, role = Role.Switch, onValueChange = onSwitch),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (text != null) Text(
+                        text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Switch(checked = on, onCheckedChange = null)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

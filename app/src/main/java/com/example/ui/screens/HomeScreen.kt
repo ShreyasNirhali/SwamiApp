@@ -39,7 +39,6 @@ import com.example.ui.theme.headerBrush
 import com.example.utils.SettingsManager
 import androidx.compose.foundation.Image
 import com.example.data.BookmarkManager
-import com.example.data.DailyThoughts
 import com.example.ui.components.SevaNiches
 import com.example.ui.components.ThoughtLeaf
 import com.example.utils.ShareThought
@@ -59,7 +58,6 @@ fun HomeScreen(navController: NavController) {
     val readingPosition by settingsManager.readingPosition.collectAsState()
 
     val today = rememberToday()
-    val thought = remember(today) { DailyThoughts.of(context, today) }
 
     val bookmarkManager = remember { BookmarkManager(context) }
     val bookmarkedAdhyays by bookmarkManager.bookmarkedAdhyaysFlow.collectAsState(initial = emptySet())
@@ -182,9 +180,8 @@ fun HomeScreen(navController: NavController) {
 
         item {
             ThoughtLeaf(
-                thought,
-                onOpen = { navController.navigate("charitra_reading/${thought.chapter}?stanza=${thought.stanza}") },
-                onShare = { context.startActivity(ShareThought.intent(context, thought)) }
+                onOpen = { navController.navigate("charitra_reading/${it.chapter}?stanza=${it.stanza}") },
+                onShare = { context.startActivity(ShareThought.intent(context, it)) }
             )
         }
 
@@ -195,7 +192,7 @@ fun HomeScreen(navController: NavController) {
         item { DashboardCard("पारायण पद्धती", R.drawable.parayan_padhhati_icon, "पारायण विधी") { navController.navigate(Screen.ParayanPaddhati.route) } }
         item { DashboardCard("जपमाळ", R.drawable.japamal_icon, "मनःशांतीसाठी") { navController.navigate(Screen.Japamala.route) } }
         item { DashboardCard("फलश्रुती", R.drawable.fulshruti_icon, "अध्याय वाचनाचे फायदे") { navController.navigate(Screen.Falshruti.route) } }
-        item { DashboardCard("स्वामींविषयी माहिती", R.drawable.swamin_vishayi_mahiti_icon, "स्वामी समर्थ कसे प्रकट झाले?") { navController.navigate(Screen.SwaminVishayiMahiti.route) } }
+        item { DashboardCard("स्वामींविषयी माहिती", R.drawable.swamin_vishayi_mahiti_icon, "जीवनप्रवास, शिष्य, अक्कलकोट, वचने") { navController.navigate(Screen.SwaminVishayiMahiti.route) } }
         item { DashboardIconCard("आमच्याबद्दल", Icons.Default.Info, "माहिती") { navController.navigate(Screen.AboutUs.route) } }
     }
 }

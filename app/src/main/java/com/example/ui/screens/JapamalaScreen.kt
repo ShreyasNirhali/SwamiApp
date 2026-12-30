@@ -327,7 +327,14 @@ private fun MantraCard(mantra: Mantra, onChange: () -> Unit, onReadAll: () -> Un
 }
 
 @Composable
-fun NumberChoice(label: String, value: Int, choices: List<Int>, modifier: Modifier, onChoose: (Int) -> Unit) {
+fun NumberChoice(label: String, value: Int, choices: List<Int>, modifier: Modifier, onChoose: (Int) -> Unit) =
+    Choice(label, value, choices, modifier, { it.toMarathiNumber() }, onChoose)
+
+/** A field that opens a menu of [choices]. */
+@Composable
+fun <T> Choice(
+    label: String, value: T, choices: List<T>, modifier: Modifier, words: (T) -> String, onChoose: (T) -> Unit
+) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         Surface(
@@ -343,7 +350,7 @@ fun NumberChoice(label: String, value: Int, choices: List<Int>, modifier: Modifi
             ) {
                 Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 Text(
-                    value.toMarathiNumber(),
+                    words(value),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -356,7 +363,7 @@ fun NumberChoice(label: String, value: Int, choices: List<Int>, modifier: Modifi
                 DropdownMenuItem(
                     text = {
                         Text(
-                            choice.toMarathiNumber(),
+                            words(choice),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = if (choice == value) FontWeight.Bold else FontWeight.Normal
                         )

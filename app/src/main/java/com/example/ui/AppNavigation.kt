@@ -45,7 +45,7 @@ sealed class Screen(val route: String, val title: String, val icon: androidx.com
     object SwaminVishayiMahiti : Screen("swamin_vishayi_mahiti", "स्वामींविषयी माहिती")
     object ParayanPlan : Screen("parayan_plan", "पारायण दीपमाळ")
     object JapaHistory : Screen("japa_history", "जप तोरण")
-    object Festivals : Screen("festivals", "उत्सव आणि एकादशी")
+    object Festivals : Screen("festivals", "उत्सव आणि पंचांग")
     object Reminders : Screen("reminders", "नित्य सेवेची घंटा")
     object AboutUs : Screen("about_us", "आमच्याबद्दल")
 }

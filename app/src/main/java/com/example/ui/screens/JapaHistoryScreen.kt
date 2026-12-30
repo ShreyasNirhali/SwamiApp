@@ -42,7 +42,7 @@ import com.example.utils.JapaDay
 import com.example.utils.JapaHistory
 import com.example.utils.JapaManager
 
-private val WEEKDAYS = listOf("रवि", "सोम", "मंगळ", "बुध", "गुरु", "शुक्र", "शनि")
+internal val WEEKDAYS = listOf("रवि", "सोम", "मंगळ", "बुध", "गुरु", "शुक्र", "शनि")
 
 /** A month of japa as a toran: one flower for each day, which opens as the malas reach the goal. */
 @Composable
@@ -190,7 +190,7 @@ private fun DayFlower(
 }
 
 @Composable
-private fun MonthButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun MonthButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled) {
         Icon(icon, contentDescription = label, tint = LampGold.copy(alpha = if (enabled) 1f else 0.3f), modifier = Modifier.size(32.dp))
     }

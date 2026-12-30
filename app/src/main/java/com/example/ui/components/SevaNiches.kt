@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.Festivals
 import com.example.reminders.ReminderStore
+import com.example.ui.screens.shortName
 import com.example.reminders.Reminders
 import com.example.ui.Screen
 import com.example.ui.theme.LampGold
@@ -75,14 +76,18 @@ fun SevaNiches(today: Long, onOpen: (Screen) -> Unit) {
             marigold(Offset(size.width / 2, size.height * 0.56f), size.height * 0.4f, malas.toFloat() / goal)
         },
         Niche(
-            Screen.Festivals, "उत्सव",
+            Screen.Festivals, "पंचांग",
             when (daysLeft) {
                 null -> "दिनदर्शिका"
-                0 -> "आज"
+                0 -> festival.shortName() ?: "आज"
                 1 -> "उद्या"
                 else -> "$daysLeft दिवस"
             },
-            "उत्सव दिनदर्शिका" + if (festival != null) ", ${festival.name}, $daysLeft दिवस बाकी" else ""
+            "उत्सव आणि पंचांग" + when {
+                festival == null -> ""
+                daysLeft == 0 -> ", आज ${festival.name}"
+                else -> ", ${festival.name}, $daysLeft दिवस बाकी"
+            }
         ) { moon(center, size.height * 0.34f, festival?.moon ?: 15) },
         Niche(
             Screen.Reminders, "आठवण", nextBell?.let { clockTime(it) } ?: "वेळ ठरवा",

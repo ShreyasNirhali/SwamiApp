@@ -13,7 +13,10 @@ import androidx.core.app.NotificationCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.data.Festival
+import com.example.data.Dinvishesh
+import com.example.data.FestivalKind
 import com.example.data.Festivals
+import com.example.data.Panchang
 import com.example.data.Texts
 import com.example.ui.Screen
 import com.example.utils.Days
@@ -22,6 +25,8 @@ import com.example.utils.JapaHistory
 import com.example.utils.JapaManager
 import com.example.utils.Parayan
 import com.example.utils.ParayanManager
+import com.example.utils.SettingsManager
+import com.example.utils.marathiTime
 import com.example.utils.toMarathiDigits
 import com.example.widget.SevaWidget
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +41,9 @@ data class ReminderSettings(
     val eveningTime: Int = 19 * 60,
     val festivals: Boolean = true,
     val ekadashis: Boolean = false,
-    val thought: Boolean = true
+    /** What is today: the festival or tithi and the dinvishesh. */
+    val today: Boolean = true,
+    val todayTime: Int = 7 * 60
 )
 
 class ReminderStore(private val prefs: SharedPreferences) {
@@ -48,7 +55,7 @@ class ReminderStore(private val prefs: SharedPreferences) {
             .putBoolean("morning", next.morning).putInt("morning_time", next.morningTime)
             .putBoolean("evening", next.evening).putInt("evening_time", next.eveningTime)
             .putBoolean("festivals", next.festivals).putBoolean("ekadashis", next.ekadashis)
-            .putBoolean("thought", next.thought)
+            .putBoolean("today", next.today).putInt("today_time", next.todayTime)
             .apply()
         _settings.value = next
     }
@@ -58,7 +65,7 @@ class ReminderStore(private val prefs: SharedPreferences) {
             prefs.getBoolean("morning", it.morning), prefs.getInt("morning_time", it.morningTime),
             prefs.getBoolean("evening", it.evening), prefs.getInt("evening_time", it.eveningTime),
             prefs.getBoolean("festivals", it.festivals), prefs.getBoolean("ekadashis", it.ekadashis),
-            prefs.getBoolean("thought", it.thought)
+            prefs.getBoolean("today", it.today), prefs.getInt("today_time", it.todayTime)
         )
     }
 
@@ -80,7 +87,7 @@ class ReminderStore(private val prefs: SharedPreferences) {
  * alarms need a permission that Google Play keeps for clock and calendar apps.
  */
 object Reminders {
-    enum class Kind { MORNING, EVENING, FESTIVAL, NEW_DAY }
+    enum class Kind { MORNING, EVENING, FESTIVAL, NEW_DAY, TODAY }
 
     private const val FESTIVAL_EVE = 18 * 60
 
@@ -99,6 +106,7 @@ object Reminders {
                 Kind.EVENING -> if (settings.evening) next(settings.eveningTime, now) else null
                 Kind.FESTIVAL -> nextFestival(context, settings, now)?.let { eveOf(it) }
                 Kind.NEW_DAY -> if (SevaWidget.isPlaced(context)) Days.moment(Days.of() + 1, 1) else null
+                Kind.TODAY -> if (settings.today) next(settings.todayTime, now) else null
             }
             when {
                 time == null -> alarms.cancel(alarm)
@@ -118,9 +126,33 @@ object Reminders {
     fun eveOf(festival: Festival): Long = Days.moment(festival.day - 1, FESTIVAL_EVE)
 
     fun nextFestival(context: Context, settings: ReminderSettings, now: Long): Festival? =
-        Festivals.all(context).firstOrNull {
-            (if (it.isEkadashi) settings.ekadashis else settings.festivals) && eveOf(it) > now
+        Festivals.all(context).firstOrNull { settings.announces(it) && eveOf(it) > now }
+
+    /** Which festivals are told on the evening before. The others are in the notification of the day itself. */
+    private fun ReminderSettings.announces(festival: Festival) = when (festival.kind) {
+        FestivalKind.SWAMI -> festivals
+        FestivalKind.EKADASHI -> ekadashis
+        else -> false
+    }
+
+    /** The title and the text of the notification that says what is today. */
+    fun today(context: Context, day: Long, town: String): Pair<String, String> {
+        val events = Festivals.on(context, day)
+        val panchang = Panchang.get(context)
+        val tithi = panchang.tithi(day)
+        // The name of a full or new moon says no more than the tithi when there is a festival too.
+        val names = events.filter { it.kind != FestivalKind.MOON }.ifEmpty { events }.map { it.name }
+        val title = names.ifEmpty { listOfNotNull(tithi) }.joinToString(", ")
+        val lines = mutableListOf(
+            listOfNotNull(Days.dayAndMonth(day), tithi.takeIf { it != title }).joinToString(" · ")
+        )
+        events.forEach { event ->
+            event.moonriseIn(panchang, town)?.let { lines += "चंद्रोदय ($town): ${marathiTime(it)}" }
+            event.span()?.let { lines += "${if (event.moon == 15) "पौर्णिमा" else "अमावास्या"}: $it" }
         }
+        Dinvishesh.of(context, day)?.let { lines += "दिनविशेष: $it" }
+        return (if (title.isEmpty()) "आजचा दिवस" else "आज $title") to lines.joinToString("\n")
+    }
 
     /** What a morning or evening reminder says: what is left of today's reading and japa. */
     fun message(parayan: Parayan?, japa: JapaDay?, goal: Int, today: Long): String {
@@ -163,9 +195,7 @@ object Reminders {
             Kind.FESTIVAL -> {
                 // The alarm may ring late, but the day itself is soon enough for the news.
                 val settings = ReminderStore.getInstance(context).settings.value
-                val festival = Festivals.from(context, today).firstOrNull {
-                    if (it.isEkadashi) settings.ekadashis else settings.festivals
-                } ?: return
+                val festival = Festivals.from(context, today).firstOrNull { settings.announces(it) } ?: return
                 val day = when (festival.day) {
                     today -> "आज"
                     today + 1 -> "उद्या"
@@ -175,6 +205,10 @@ object Reminders {
                     context, kind, "festival_reminders", "उत्सव आणि एकादशी",
                     "$day ${festival.name}", festival.tithi, Screen.Festivals
                 )
+            }
+            Kind.TODAY -> {
+                val (title, text) = today(context, today, SettingsManager.getInstance(context).town.value)
+                notify(context, kind, "today", "आजचा दिवस", title, text, Screen.Festivals)
             }
             Kind.NEW_DAY -> Unit
         }

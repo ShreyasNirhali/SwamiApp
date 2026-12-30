@@ -25,14 +25,14 @@ import com.example.ui.theme.PothiPaper
 import com.example.ui.theme.PothiRed
 import java.io.File
 
-/** Sends the thought of the day as a picture of a pothi page, with the words and the app's link as text. */
+/** Sends a suvichar as a picture of a pothi page, with the words and the app's link as text. */
 object ShareThought {
     private const val WIDTH = 1080
     private const val HEIGHT = 1350
 
     fun intent(context: Context, thought: DailyThought): Intent {
         val folder = File(context.cacheDir, "shared").apply { mkdirs() }
-        val file = File(folder, "aajcha-vichar.png")
+        val file = File(folder, "suvichar.png")
         file.outputStream().use { picture(context, thought).compress(Bitmap.CompressFormat.PNG, 100, it) }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         val send = Intent(Intent.ACTION_SEND).apply {
@@ -87,7 +87,7 @@ object ShareThought {
             canvas.restore()
             return top + layout.height
         }
-        var y = text("॥ आजचा विचार ॥", 50f, PothiRed.toArgb(), 500f)
+        var y = text("॥ सुविचार ॥", 50f, PothiRed.toArgb(), 500f)
         y = text(thought.lines.joinToString("\n"), 78f, PothiInk.toArgb(), y + 50f)
         text(thought.source, 40f, PothiInk.toArgb(), y + 40f)
         return bitmap
