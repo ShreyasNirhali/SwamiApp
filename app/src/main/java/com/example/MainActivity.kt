@@ -1,6 +1,8 @@
 package com.example
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -18,9 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.example.reminders.Reminders
 import com.example.ui.AppNavigation
+import com.example.ui.Screen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.utils.SettingsManager
+import com.example.widget.SevaWidget
 import com.example.worker.DailyQuoteWorker
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
@@ -41,6 +46,7 @@ class MainActivity : ComponentActivity() {
         
         // Not when the screen is only rotated, so that the question does not come back each time.
         if (savedInstanceState == null) checkNotificationPermissionAndSchedule()
+        Reminders.schedule(this)
 
         val settingsManager = SettingsManager.getInstance(this)
         setContent {
@@ -53,10 +59,16 @@ class MainActivity : ComponentActivity() {
             }
             MyApplicationTheme(darkTheme = darkMode) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    AppNavigation()
+                    AppNavigation(openRoute = intent.getStringExtra(EXTRA_OPEN))
                 }
             }
         }
+    }
+
+    /** The widget shows today's malas, which may just have changed. */
+    override fun onStop() {
+        super.onStop()
+        SevaWidget.update(this)
     }
 
     private fun checkNotificationPermissionAndSchedule() {
@@ -90,5 +102,14 @@ class MainActivity : ComponentActivity() {
             ExistingPeriodicWorkPolicy.KEEP,
             dailyWorkRequest
         )
+    }
+
+    companion object {
+        private const val EXTRA_OPEN = "open"
+
+        /** Opens the app at [screen], for notifications and the widget. */
+        fun intent(context: Context, screen: Screen): Intent = Intent(context, MainActivity::class.java)
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .putExtra(EXTRA_OPEN, screen.route)
     }
 }

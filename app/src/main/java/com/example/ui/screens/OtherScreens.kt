@@ -4,6 +4,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import com.example.ui.Screen
 import com.example.utils.SettingsManager
 import com.example.ui.components.FontSettingsBottomSheet
 import com.example.ui.components.ListenBar
@@ -158,6 +159,11 @@ fun ParayanPaddhatiScreen(navController: NavController) {
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(
+                onClick = { navController.navigate(Screen.ParayanPlan.route) { launchSingleTop = true } },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            ) { Text("१, ३ किंवा ७ दिवसांचे पारायण", textAlign = TextAlign.Center) }
             Spacer(modifier = Modifier.height(24.dp))
             
             var next = 0
@@ -430,7 +436,7 @@ fun AboutUsScreen(navController: NavController) {
 
             Text(
                 text = "• हे ॲप आपली कोणतीही वैयक्तिक माहिती गोळा करत नाही आणि कोणालाही पाठवत नाही.\n" +
-                    "• बुकमार्क, जपाची मोजणी, वाचनाची जागा आणि सेटिंग्ज आपल्या फोनमध्येच राहतात. फोनचा बॅकअप चालू असल्यास त्यांची प्रत आपल्या Google खात्यात ठेवली जाऊ शकते.\n" +
+                    "• बुकमार्क, जपाची रोजची नोंद, पारायणाची प्रगती, वाचनाची जागा आणि सेटिंग्ज आपल्या फोनमध्येच राहतात. फोनचा बॅकअप चालू असल्यास त्यांची प्रत आपल्या Google खात्यात ठेवली जाऊ शकते.\n" +
                     "• ॲप काढून टाकल्यावर फोनमधील ही माहिती पुसली जाते.\n" +
                     "• “ऐका” दाबल्यावर पानावरील मजकूर फोनमधील आवाजाचे ॲप वाचते.\n" +
                     "• YouTube ची लिंक उघडल्यास YouTube चे स्वतःचे गोपनीयता धोरण लागू होते.",

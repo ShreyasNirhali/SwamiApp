@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.app.Activity
 import android.content.Intent
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Info
@@ -18,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,22 +28,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import androidx.navigation.NavController
 import com.example.R
 import com.example.ui.Screen
-import com.example.ui.theme.DarkHeaderEnd
-import com.example.ui.theme.DarkHeaderStart
-import com.example.ui.theme.DeepSaffron
-import com.example.ui.theme.HeaderSaffron
+import com.example.ui.theme.headerBrush
 import com.example.utils.SettingsManager
 import androidx.compose.foundation.Image
 import com.example.data.BookmarkManager
+import com.example.data.DailyThoughts
+import com.example.ui.components.SevaNiches
+import com.example.ui.components.ThoughtLeaf
+import com.example.utils.ShareThought
 import com.example.data.Texts
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -61,13 +58,8 @@ fun HomeScreen(navController: NavController) {
     val darkMode by settingsManager.darkMode.collectAsState()
     val readingPosition by settingsManager.readingPosition.collectAsState()
 
-    // The header is dark in both themes, so this screen needs light status bar icons.
-    val view = LocalView.current
-    DisposableEffect(darkMode) {
-        val bars = (context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
-        bars?.isAppearanceLightStatusBars = false
-        onDispose { bars?.isAppearanceLightStatusBars = !darkMode }
-    }
+    val today = rememberToday()
+    val thought = remember(today) { DailyThoughts.of(context, today) }
 
     val bookmarkManager = remember { BookmarkManager(context) }
     val bookmarkedAdhyays by bookmarkManager.bookmarkedAdhyaysFlow.collectAsState(initial = emptySet())
@@ -92,13 +84,7 @@ fun HomeScreen(navController: NavController) {
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    brush = Brush.horizontalGradient(
-                        colors = if (darkMode) {
-                            listOf(DarkHeaderStart, DarkHeaderEnd)
-                        } else {
-                            listOf(DeepSaffron, HeaderSaffron)
-                        }
-                    )
+                    brush = headerBrush(darkMode)
                 )
                 .statusBarsPadding()
                 .padding(vertical = 16.dp, horizontal = 16.dp),
@@ -181,6 +167,8 @@ fun HomeScreen(navController: NavController) {
                 }
             }
 
+        item { SevaNiches(today) { navController.navigate(it.route) } }
+
         readingPosition?.let { position ->
             item {
                 DashboardIconCard(
@@ -190,6 +178,14 @@ fun HomeScreen(navController: NavController) {
                         Texts.chapter(context, position.chapter)?.description.orEmpty()
                 ) { navController.navigate("charitra_reading/${position.chapter}") }
             }
+        }
+
+        item {
+            ThoughtLeaf(
+                thought,
+                onOpen = { navController.navigate("charitra_reading/${thought.chapter}?stanza=${thought.stanza}") },
+                onShare = { context.startActivity(ShareThought.intent(context, thought)) }
+            )
         }
 
         // Action Cards

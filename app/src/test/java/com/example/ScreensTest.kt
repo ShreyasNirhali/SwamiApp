@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -13,10 +14,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.ui.screens.*
 import com.example.ui.theme.MyApplicationTheme
+import com.example.utils.JapaManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -72,9 +75,29 @@ class ScreensTest {
   fun `japa count survives recreating the screen`() {
     val restoration = StateRestorationTester(rule)
     restoration.setContent { MyApplicationTheme { JapamalaScreen(rememberNavController()) } }
-    listOf("०", "१", "२").forEach { rule.onNode(hasClickAction() and hasText(it)).performClick() }
-    rule.onNodeWithText("३").assertIsDisplayed()
+    fun mala(count: String) = rule.onNode(hasClickAction() and hasText(count) and hasText("/ १०८"))
+    listOf("०", "१", "२").forEach { mala(it).performClick() }
+    mala("३").assertIsDisplayed()
     restoration.emulateSavedInstanceStateRestore()
-    rule.onNodeWithText("३").assertIsDisplayed()
+    mala("३").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a mantra can be chosen for the japa`() {
+    show { JapamalaScreen(it) }
+    rule.onNodeWithText("मंत्र बदला").performClick()
+    rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("॥ श्री शनिदेव मंत्र ॥"))
+    rule.onNodeWithText("॥ श्री शनिदेव मंत्र ॥").performClick()
+    rule.onNodeWithText("जपासाठी आपला आवडता मंत्र निवडा").assertDoesNotExist()
+    rule.onNodeWithText("ॐ प्रां प्रीं प्रौं सः शनैश्चराय नमः ॥", substring = true).assertIsDisplayed()
+  }
+
+  /** The dialog for typing is left out: Robolectric never settles with a text field in a dialog. */
+  @Test
+  fun `an own mantra is shown for the japa`() {
+    JapaManager.getInstance(rule.activity).setCustomMantra("ॐ नमः शिवाय")
+    show { JapamalaScreen(it) }
+    rule.onNodeWithText("॥ माझा मंत्र ॥", substring = true).assertIsDisplayed()
+    rule.onNodeWithText("ॐ नमः शिवाय", substring = true).assertIsDisplayed()
   }
 }

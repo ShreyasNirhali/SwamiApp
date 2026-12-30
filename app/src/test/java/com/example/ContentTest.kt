@@ -3,6 +3,7 @@ package com.example
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.Texts
+import com.example.utils.JapaManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,6 +48,17 @@ class ContentTest {
       assertTrue("description ${i + 1}", chapter.description.isNotBlank())
       assertTrue("start of chapter ${i + 1}", "॥ श्री गणेशाय नमः ॥" in chapter.stanzas.first())
       assertEquals("॥ श्रीस्वामीचरणार्पणमस्तु ॥ श्रीमस्तु शुभंभवती ॥", chapter.stanzas.last())
+    }
+  }
+
+  @Test
+  fun `mantras are complete and have their own ids`() {
+    val mantras = Texts.mantras(context)
+    assertEquals(mantras.size, mantras.map { it.id }.toSet().size)
+    assertEquals(JapaManager.DEFAULT_MANTRA, mantras.first().id)
+    mantras.forEach {
+      assertTrue(it.id, it.title.isNotBlank() && it.text.isNotBlank())
+      assertFalse(it.id, otherScript.containsMatchIn(it.title + it.text))
     }
   }
 

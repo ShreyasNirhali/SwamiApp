@@ -13,7 +13,9 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.data.BookmarkManager
 import kotlinx.coroutines.launch
 import com.example.ui.Screen
+import com.example.utils.ParayanManager
 import com.example.utils.ReadingPosition
 import com.example.utils.SettingsManager
 import com.example.ui.components.FontSettingsBottomSheet
@@ -153,7 +156,7 @@ fun AdhyayCard(title: String, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
+fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int, stanza: Int? = null) {
     val marathiNumbers = listOf(
         "१", "२", "३", "४", "५", "६", "७", "८", "९", "१०", 
         "११", "१२", "१३", "१४", "१५", "१६", "१७", "१८", "१९", "२०", "२१"
@@ -179,14 +182,24 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
     val lastChapter = Texts.CHAPTER_COUNT - 1
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = remember {
-            settingsManager.readingPosition.value?.takeIf { it.chapter == adhyayIndex }?.item ?: 0
+            // The list starts with a spacer, so a stanza's place in the list is one more than its index.
+            stanza?.plus(1) ?: settingsManager.readingPosition.value?.takeIf { it.chapter == adhyayIndex }?.item ?: 0
         }
     )
-    LaunchedEffect(adhyayIndex) {
+    val readAloud = viewModel<ReadAloud>()
+    val spoken = readAloud.state.collectAsState().value.current
+    val dragged by listState.interactionSource.collectIsDraggedAsState()
+    // A look at one verse, from the thought of the day, only counts as reading once the reader goes on.
+    var reading by rememberSaveable { mutableStateOf(stanza == null) }
+    if (dragged || spoken != null) reading = true
+    val parayan = remember { ParayanManager.getInstance(context) }
+    LaunchedEffect(adhyayIndex, reading) {
+        if (!reading) return@LaunchedEffect
         snapshotFlow {
             val atEnd = listState.layoutInfo.totalItemsCount > 0 && !listState.canScrollForward
             listState.firstVisibleItemIndex to atEnd
         }.collect { (item, atEnd) ->
+            if (atEnd) parayan.setRead(adhyayIndex)
             when {
                 atEnd -> settingsManager.setReadingPosition(
                     if (adhyayIndex < lastChapter) ReadingPosition(adhyayIndex + 1, 0) else null
@@ -197,9 +210,6 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int) {
             }
         }
     }
-    val readAloud = viewModel<ReadAloud>()
-    val spoken = readAloud.state.collectAsState().value.current
-    // The list starts with a spacer, so a stanza's place in the list is one more than its index.
     LaunchedEffect(spoken) { spoken?.let { listState.animateScrollToItem(it + 1) } }
 
     fun openChapter(index: Int) = navController.navigate("charitra_reading/$index") {
