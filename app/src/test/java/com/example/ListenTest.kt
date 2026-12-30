@@ -202,7 +202,7 @@ class ListenTest {
   fun `the information page opens the answer that is being read`() {
     ShadowTextToSpeech.addLanguageAvailability(marathi)
     rule.setContent { MyApplicationTheme { SwaminVishayiMahitiScreen(rememberNavController()) } }
-    val answer = hasText("लाकूडतोड्याच्या", substring = true)
+    val answer = hasText("कलकत्त्याहून", substring = true)
     rule.onNode(answer).assertDoesNotExist()
     listen()
     press("पुढे")

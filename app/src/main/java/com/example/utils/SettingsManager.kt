@@ -2,6 +2,7 @@ package com.example.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.data.Panchang
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,7 +61,18 @@ class SettingsManager(context: Context) {
             .apply()
     }
 
+    private val _town = MutableStateFlow(prefs.getString(KEY_TOWN, null) ?: Panchang.DEFAULT_TOWN)
+
+    /** The town whose moonrise is shown. */
+    val town: StateFlow<String> = _town.asStateFlow()
+
+    fun setTown(town: String) {
+        _town.value = town
+        prefs.edit().putString(KEY_TOWN, town).apply()
+    }
+
     companion object {
+        private const val KEY_TOWN = "town"
         private const val KEY_FONT_SIZE = "font_size"
         private const val KEY_IS_BOLD = "is_bold"
         private const val KEY_DARK_MODE = "dark_mode"

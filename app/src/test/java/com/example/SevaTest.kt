@@ -11,8 +11,12 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.DailyThoughts
+import com.example.data.Dinvishesh
+import com.example.data.FestivalKind
 import com.example.data.Festivals
+import com.example.data.Panchang
 import com.example.data.Texts
+import com.example.data.Udbatti
 import com.example.reminders.ReminderReceiver
 import com.example.reminders.ReminderSettings
 import com.example.reminders.ReminderStore
@@ -29,6 +33,7 @@ import com.example.utils.SettingsManager
 import com.example.widget.SevaWidget
 import java.util.Date
 import java.util.TimeZone
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,7 +74,7 @@ class SevaTest {
     assertEquals("गुरुवार, ८ एप्रिल", Days.dayAndMonth(today))
     assertEquals("सकाळी ६:०५", marathiTime(365))
     assertEquals("दुपारी १२:००", marathiTime(720))
-    assertEquals("रात्री १२:३०", marathiTime(30))
+    assertEquals("मध्यरात्री १२:३०", marathiTime(30))
   }
 
   // Parayan
@@ -179,14 +184,19 @@ class SevaTest {
   fun `every year of the calendar is complete`() {
     val all = Festivals.all(context)
     assertEquals(all.sortedBy { it.day }, all)
-    val years = all.groupBy { Days.year(it.day) }
+    val years = all.filter { it.kind != FestivalKind.MOON && it.kind != FestivalKind.SANKASHTI }.groupBy { Days.year(it.day) }
     assertEquals(setOf(2027, 2028), years.keys)
     years.values.forEach { year ->
       assertEquals(
         listOf("श्री स्वामी समर्थ प्रकट दिन", "श्री स्वामी समर्थ पुण्यतिथी", "गुरुपौर्णिमा", "श्री दत्त जयंती"),
-        year.filterNot { it.isEkadashi }.map { it.name }
+        year.filter { it.kind == FestivalKind.SWAMI }.map { it.name }
       )
+      assertEquals(36, year.count { it.kind == FestivalKind.SAN })
     }
+    assertEquals(
+      years[2027]!!.filter { it.kind == FestivalKind.SAN }.map { it.name }.toSet(),
+      years[2028]!!.filter { it.kind == FestivalKind.SAN }.map { it.name }.toSet()
+    )
     // Ekadashis come every 14 to 16 days, by turns in the bright and the dark half of the month.
     all.filter { it.isEkadashi }.zipWithNext { a, b ->
       assertTrue("${a.name} ${b.name}", b.day - a.day in 13..17)
@@ -194,19 +204,82 @@ class SevaTest {
     }
   }
 
-  // Daily thought
+  @Test
+  fun `the panchang knows every day, moon and sankashti`() {
+    val panchang = Panchang.get(context)
+    assertEquals(Days.parse("2028-12-31"), panchang.range.last)
+    panchang.range.forEach { assertTrue(panchang.moon(it) in 1..30) }
+    assertNull(panchang.tithi(panchang.range.last + 1))
+    val moons = panchang.events.filter { it.kind == FestivalKind.MOON }.sortedBy { it.day }
+    moons.zipWithNext { a, b ->
+      assertTrue("${a.name} ${b.name}", b.day - a.day in 13..17)
+      assertTrue(a.moon != b.moon)
+    }
+    val sankashtis = panchang.events.filter { it.kind == FestivalKind.SANKASHTI }.sortedBy { it.day }
+    sankashtis.zipWithNext { a, b -> assertTrue("${b.tithi}", b.day - a.day in 28..32) }
+    sankashtis.forEach { day ->
+      assertEquals(panchang.towns.size, day.moonrise.size)
+      day.moonrise.forEach { assertTrue("${day.tithi} $it", it in 19 * 60..23 * 60 + 30) }
+      assertEquals(Days.weekday(day.day) == 2, day.name.startsWith("अंगारकी"))
+    }
+    assertTrue(Panchang.DEFAULT_TOWN in panchang.towns)
+    assertEquals(null, sankashtis.first().moonriseIn(panchang, "कुठेही नाही"))
+  }
 
   @Test
-  fun `every daily verse is whole`() {
-    val verses = DailyThoughts.all(context)
-    assertEquals(verses.size, verses.toSet().size)
-    verses.forEach { (chapter, verse) ->
-      val thought = DailyThoughts.read(context, chapter, verse)
-      assertEquals("$chapter.$verse", 4, thought.lines.size)
-      assertTrue(thought.lines.none { '॥' in it })
-      assertTrue(thought.lines.first() in Texts.chapter(context, thought.chapter)!!.stanzas[thought.stanza])
+  fun `the dinvishesh has a text for real days only`() {
+    val names = JSONObject(context.assets.open("dinvishesh.json").bufferedReader().use { it.readText() })
+    names.keys().forEach { key ->
+      val day = Days.parse("2028-$key") // a leap year
+      assertEquals(key, Days.monthDay(day))
+      assertTrue(key, Dinvishesh.of(context, day)!!.endsWith("."))
     }
-    assertTrue(DailyThoughts.of(context, today) != DailyThoughts.of(context, today + 1))
+    assertEquals(60, names.length())
+    assertNull(Dinvishesh.of(context, Days.parse("2027-03-01")))
+  }
+
+  // Suvichar
+
+  @Test
+  fun `every suvichar is whole`() {
+    val all = DailyThoughts.all(context)
+    assertEquals(all.size, all.toSet().size)
+    all.forEach { thought ->
+      assertEquals(thought.source, 4, thought.lines.size)
+      assertTrue(thought.source, thought.lines.none { it.isBlank() || it.any { c -> c in "॥।?" } })
+      thought.chapter?.let { assertTrue(thought.lines.first() in Texts.chapter(context, it)!!.stanzas[thought.stanza]) }
+    }
+    assertEquals(205, all.count { it.chapter == null })
+  }
+
+  @Test
+  fun `the suvichar changes every five minutes`() {
+    val start = Math.floorDiv(now.time, DailyThoughts.SLOT_MILLIS) * DailyThoughts.SLOT_MILLIS
+    val first = DailyThoughts.now(context, start)
+    assertEquals(first, DailyThoughts.now(context, start + 299_999))
+    assertTrue(first != DailyThoughts.now(context, start + 300_000))
+    // Then all the others follow before one comes again.
+    val count = DailyThoughts.all(context).size
+    assertEquals(count, (0L until count).map { DailyThoughts.now(context, start + it * 300_000) }.toSet().size)
+  }
+
+  @Test
+  fun `the udbatti burns with the clock, stops and turns`() {
+    val start = Math.floorDiv(now.time, DailyThoughts.SLOT_MILLIS) * DailyThoughts.SLOT_MILLIS
+    val slot = start / DailyThoughts.SLOT_MILLIS
+    val stick = Udbatti()
+    assertEquals(slot, stick.slot(start + 150_000))
+    assertEquals(0.5f, stick.burnt(start + 150_000), 0.001f)
+    val stopped = stick.stop(start + 150_000)
+    assertEquals(slot, stopped.slot(start + 9_000_000))
+    val lit = stopped.light(start + 9_000_000)
+    assertEquals(0.5f, lit.burnt(start + 9_000_000), 0.001f)
+    assertEquals(slot + 1, lit.slot(start + 9_150_000))
+    val turned = stick.turn(start + 150_000, 1)
+    assertEquals(slot + 1, turned.slot(start + 150_000))
+    assertEquals(0f, turned.burnt(start + 150_000), 0.001f)
+    assertEquals(slot, turned.turn(start + 150_000, -1).slot(start + 150_000))
+    assertEquals(slot + 1, stopped.turn(start + 200_000, 1).slot(start + 9_000_000))
   }
 
   // Reminders
@@ -240,13 +313,36 @@ class SevaTest {
   }
 
   @Test
+  fun `the morning notification says what is today`() {
+    fun on(date: String) = Reminders.today(context, Days.parse(date), "पुणे")
+    assertEquals("आज श्री स्वामी समर्थ प्रकट दिन", on("2027-04-08").first)
+    val sankashti = Panchang.get(context).events.first { it.kind == FestivalKind.SANKASHTI && it.day >= Days.parse("2027-01-01") }
+    val (title, text) = Reminders.today(context, sankashti.day, "पुणे")
+    assertTrue(title, "संकष्ट चतुर्थी" in title)
+    assertTrue(text, "चंद्रोदय (पुणे): रात्री" in text && "दिनविशेष: " in text)
+    // A day without a festival has its tithi, and a day without a dinvishesh no empty line.
+    assertEquals("आज " + Panchang.get(context).tithi(Days.parse("2027-06-02")), on("2027-06-02").first)
+    assertFalse("दिनविशेष" in on("2027-06-02").second)
+    // After the last year of the calendar the date is left.
+    assertEquals("आजचा दिवस", on("2030-06-01").first)
+  }
+
+  @Test
+  fun `one notification at seven is on from the start`() {
+    val fresh = ReminderStore(prefs("new")).settings.value
+    assertTrue(fresh.today)
+    assertEquals(7 * 60, fresh.todayTime)
+    assertFalse(fresh.morning || fresh.evening || fresh.ekadashis)
+  }
+
+  @Test
   fun `bells set alarms, ring and are set again after a restart`() {
     val alarms = shadowOf(context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
     val store = ReminderStore.getInstance(context)
-    store.save(ReminderSettings(festivals = false))
+    store.save(ReminderSettings(festivals = false, today = false))
     Reminders.schedule(context)
     assertEquals(0, alarms.scheduledAlarms.size)
-    store.save(ReminderSettings(morning = true, evening = true, festivals = false))
+    store.save(ReminderSettings(morning = true, evening = true, festivals = false, today = false))
     ReminderReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
     assertEquals(2, alarms.scheduledAlarms.size)
 
@@ -255,7 +351,7 @@ class SevaTest {
     assertEquals(1, shown.size)
     assertEquals(2, alarms.scheduledAlarms.size)
 
-    store.save(ReminderSettings(festivals = false))
+    store.save(ReminderSettings(festivals = false, today = false))
     Reminders.schedule(context)
     assertEquals(0, alarms.scheduledAlarms.size)
   }
@@ -268,10 +364,8 @@ class SevaTest {
       SevaWidget.views(context, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, width) })
         .apply(context, FrameLayout(context))
     val wide = shown(300)
-    assertEquals(
-      DailyThoughts.of(context, Days.of()).lines.joinToString("\n"),
-      wide.findViewById<TextView>(R.id.widget_thought).text.toString()
-    )
+    val thought = wide.findViewById<TextView>(R.id.widget_thought).text.toString()
+    assertTrue(thought, DailyThoughts.all(context).any { it.lines.joinToString("\n") == thought })
     listOf(wide, shown(120)).forEach {
       assertTrue(it.findViewById<TextView>(R.id.widget_japa).text.contains("माळा"))
     }

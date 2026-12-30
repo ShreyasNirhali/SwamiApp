@@ -229,6 +229,24 @@ fun DrawScope.bell(top: Offset, height: Float, on: Boolean, swing: Float = 0f) =
     drawLine(shade, Offset(top.x - w * 0.72f, y + body * 0.76f), Offset(top.x + w * 0.72f, y + body * 0.76f), height * 0.018f)
 }
 
+/** An incense stick that burns from the right end to the left. [burnt] is 0 for a new one and 1 when it is gone. */
+fun DrawScope.udbatti(burnt: Float, smoking: Boolean) {
+    val y = size.height * 0.78f
+    val thick = 4.dp.toPx()
+    val end = size.width - thick
+    val tip = thick + (end - thick) * (1 - burnt)
+    drawLine(DarkBrown.copy(alpha = 0.22f), Offset(tip, y), Offset(end, y), thick, StrokeCap.Round) // the ash
+    drawLine(Color(0xFF7A4A22), Offset(thick, y), Offset(tip, y), thick, StrokeCap.Round)
+    drawCircle(MarigoldDeep, thick, Offset(tip, y))
+    if (!smoking) return
+    drawCircle(LampFlame, thick * 0.5f, Offset(tip, y))
+    val curl = size.height * 0.2f
+    drawPath(Path().apply {
+        moveTo(tip, y - thick * 1.6f)
+        cubicTo(tip - curl, y - curl * 1.4f, tip + curl, y - curl * 2.2f, tip, y - curl * 3.6f)
+    }, DarkBrown.copy(alpha = 0.45f), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+}
+
 /** The faint rays and dome that stand behind the drawing at the top of a temple page. */
 fun DrawScope.sanctumRays(center: Offset) {
     val reach = size.maxDimension

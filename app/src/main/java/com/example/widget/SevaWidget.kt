@@ -18,11 +18,11 @@ import com.example.utils.JapaHistory
 import com.example.utils.JapaManager
 import com.example.utils.toMarathiDigits
 
-/** Swami's picture on the home screen of the phone, with the thought of the day and today's malas. */
+/** Swami's picture on the home screen of the phone, with a suvichar and today's malas. */
 class SevaWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { manager.updateAppWidget(it, views(context, manager.getAppWidgetOptions(it))) }
-        Reminders.schedule(context) // changes the thought at midnight
+        Reminders.schedule(context) // starts the count of the day again at midnight
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
@@ -54,7 +54,7 @@ class SevaWidget : AppWidgetProvider() {
             val goal = JapaManager.getInstance(context).settings.value.targetMalas
             val malas = JapaHistory.getInstance(context).days.value[today]?.malas ?: 0
             return RemoteViews(context.packageName, if (wide) R.layout.widget_seva else R.layout.widget_seva_small).apply {
-                if (wide) setTextViewText(R.id.widget_thought, DailyThoughts.of(context, today).lines.joinToString("\n"))
+                if (wide) setTextViewText(R.id.widget_thought, DailyThoughts.now(context).lines.joinToString("\n"))
                 setTextViewText(R.id.widget_japa, ((if (wide) "आजचा जप: " else "आजचा जप\n") + "$malas / $goal माळा").toMarathiDigits())
                 setOnClickPendingIntent(
                     android.R.id.background,

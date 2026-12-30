@@ -42,6 +42,8 @@ class ReadingTest {
   }
 
   private fun openChapter(number: String) {
+    // How far down the card is depends on the length of the suvichar that is on.
+    list.performScrollToNode(hasText("श्री स्वामी चरित्र सारामृत"))
     rule.onNodeWithText("श्री स्वामी चरित्र सारामृत").performClick()
     list.performScrollToNode(hasText("अध्याय $number"))
     rule.onNodeWithText("अध्याय $number").performClick()

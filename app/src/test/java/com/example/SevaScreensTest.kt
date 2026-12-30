@@ -4,7 +4,9 @@ import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
@@ -16,6 +18,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.example.data.DailyThoughts
+import com.example.data.FestivalKind
+import com.example.data.Festivals
+import com.example.data.Panchang
 import com.example.reminders.ReminderSettings
 import com.example.reminders.ReminderStore
 import com.example.ui.AppNavigation
@@ -25,6 +30,7 @@ import com.example.utils.Days
 import com.example.utils.ParayanManager
 import com.example.utils.ReadingPosition
 import com.example.utils.SettingsManager
+import com.example.utils.marathiTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -50,7 +56,7 @@ class SevaScreensTest {
   fun reset() {
     settings.setReadingPosition(null)
     parayan.stop()
-    ReminderStore.getInstance(rule.activity).save(ReminderSettings(festivals = false))
+    ReminderStore.getInstance(rule.activity).save(ReminderSettings(festivals = false, today = false))
   }
 
   private fun openApp(route: String? = null) = rule.setContent { MyApplicationTheme { AppNavigation(route) } }
@@ -93,9 +99,20 @@ class SevaScreensTest {
     settings.setReadingPosition(place)
     parayan.start(1)
     openApp()
+    val next = hasContentDescription("पुढील सुविचार")
+    list.performScrollToNode(next)
+    rule.onNodeWithContentDescription("हाच सुविचार ठेवा").performClick()
+    // Suvichars of the Manache Shlok have no page in the app, so turn to one of the Saramrut.
+    var turns = 0
+    while (rule.onAllNodesWithText("  पोथीत वाचा").fetchSemanticsNodes().isEmpty() && turns++ < 10) {
+      rule.onNode(next).performClick()
+      rule.waitForIdle()
+    }
+    val source = rule.onNode(hasText("सारामृत, ", substring = true)).fetchSemanticsNode().config[SemanticsProperties.Text].first().text
+    val thought = DailyThoughts.all(rule.activity).first { it.source == source }
     list.performScrollToNode(hasText("  पोथीत वाचा"))
     rule.onNodeWithText("  पोथीत वाचा").performClick()
-    rule.onNode(hasText(DailyThoughts.of(rule.activity, Days.of()).lines.last(), substring = true)).assertIsDisplayed()
+    rule.onNode(hasText(thought.lines.last(), substring = true)).assertIsDisplayed()
     rule.waitForIdle()
     assertEquals(place, settings.readingPosition.value)
     assertEquals(emptySet<Int>(), parayan.parayan.value!!.read)
@@ -109,7 +126,8 @@ class SevaScreensTest {
     @Suppress("DEPRECATION")
     val shared = shadowOf(rule.activity).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
     assertEquals("image/png", shared.type)
-    assertTrue(DailyThoughts.of(rule.activity, Days.of()).lines.first() in shared.getStringExtra(Intent.EXTRA_TEXT)!!)
+    val text = shared.getStringExtra(Intent.EXTRA_TEXT)!!
+    assertTrue(text, DailyThoughts.all(rule.activity).any { it.lines.joinToString("\n") in text && it.source in text })
   }
 
   @Test
@@ -135,7 +153,24 @@ class SevaScreensTest {
   @Test
   fun `a notification opens its page`() {
     openApp(Screen.Festivals.route)
-    rule.onNodeWithText("उत्सव आणि एकादशी").assertIsDisplayed()
+    rule.onNodeWithText("उत्सव आणि पंचांग").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a sankashti shows when the moon rises in the chosen town`() {
+    settings.setTown("पुणे")
+    openApp(Screen.Festivals.route)
+    // Once the calendar has run out there is nothing to look at.
+    val day = Festivals.from(rule.activity, Days.of()).firstOrNull { it.kind == FestivalKind.SANKASHTI } ?: return
+    val moon = hasContentDescription(Days.dayAndMonth(day.day), substring = true)
+    if (rule.onAllNodes(moon).fetchSemanticsNodes().isEmpty()) rule.onNodeWithContentDescription("पुढील महिना").performClick()
+    rule.onNode(moon).performClick()
+    list.performScrollToNode(hasText("चंद्रोदय, पुणे"))
+    val rise = marathiTime(day.moonriseIn(Panchang.get(rule.activity), "पुणे")!!)
+    rule.onNode(hasText("चंद्रोदय, पुणे") and hasText(rise)).assertIsDisplayed()
+    settings.setTown("नागपूर")
+    rule.onNode(hasText("चंद्रोदय, नागपूर")).assertIsDisplayed()
+    settings.setTown("पुणे")
   }
 
   @Test

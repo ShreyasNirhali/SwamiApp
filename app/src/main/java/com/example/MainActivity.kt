@@ -17,8 +17,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.reminders.Reminders
 import com.example.ui.AppNavigation
@@ -26,27 +24,20 @@ import com.example.ui.Screen
 import com.example.ui.theme.MyApplicationTheme
 import com.example.utils.SettingsManager
 import com.example.widget.SevaWidget
-import com.example.worker.DailyQuoteWorker
-import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
 
-    private val requestPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted: Boolean ->
-        if (isGranted) {
-            scheduleDailyQuote()
-        }
-    }
+    private val requestPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         
         // Not when the screen is only rotated, so that the question does not come back each time.
-        if (savedInstanceState == null) checkNotificationPermissionAndSchedule()
+        if (savedInstanceState == null) askForNotifications()
         Reminders.schedule(this)
+        // Up to version 1.0.3 this work showed a verse at 8. What is today, at 7, took its place.
+        WorkManager.getInstance(this).cancelUniqueWork("DailyQuoteWork")
 
         val settingsManager = SettingsManager.getInstance(this)
         setContent {
@@ -71,37 +62,10 @@ class MainActivity : ComponentActivity() {
         SevaWidget.update(this)
     }
 
-    private fun checkNotificationPermissionAndSchedule() {
+    private fun askForNotifications() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            scheduleDailyQuote()
         }
-    }
-
-    private fun scheduleDailyQuote() {
-        val currentDate = Calendar.getInstance()
-        val dueDate = Calendar.getInstance()
-        
-        dueDate.set(Calendar.HOUR_OF_DAY, 8)
-        dueDate.set(Calendar.MINUTE, 0)
-        dueDate.set(Calendar.SECOND, 0)
-
-        if (dueDate.before(currentDate)) {
-            dueDate.add(Calendar.HOUR_OF_DAY, 24)
-        }
-
-        val timeDiff = dueDate.timeInMillis - currentDate.timeInMillis
-
-        val dailyWorkRequest = PeriodicWorkRequestBuilder<DailyQuoteWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(timeDiff, TimeUnit.MILLISECONDS)
-            .build()
-
-        WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
-            "DailyQuoteWork",
-            ExistingPeriodicWorkPolicy.KEEP,
-            dailyWorkRequest
-        )
     }
 
     companion object {
