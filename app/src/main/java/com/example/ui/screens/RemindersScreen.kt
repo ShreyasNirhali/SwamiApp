@@ -40,6 +40,7 @@ import com.example.ui.components.TemplePage
 import com.example.ui.components.bell
 import com.example.ui.theme.DawnSky
 import com.example.ui.theme.NightSky
+import com.example.utils.SettingsManager
 import com.example.utils.marathiTime
 import com.example.widget.SevaWidget
 
@@ -65,8 +66,14 @@ fun RemindersScreen(navController: NavController) {
         }
     }
 
+    // The phone draws this dialog, so it has to be told which theme the app is in.
+    val darkMode by remember { SettingsManager.getInstance(context) }.darkMode.collectAsState()
+    val dialogTheme =
+        if (darkMode) android.R.style.Theme_DeviceDefault_Dialog_Alert
+        else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
+
     fun chooseTime(current: Int, onChosen: (Int) -> Unit) = TimePickerDialog(
-        context, { _, hour, minute -> onChosen(hour * 60 + minute) }, current / 60, current % 60, false
+        context, dialogTheme, { _, hour, minute -> onChosen(hour * 60 + minute) }, current / 60, current % 60, false
     ).show()
 
     val morningSwing = rememberSwing(settings.morning)

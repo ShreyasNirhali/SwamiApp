@@ -28,7 +28,7 @@ class SettingsManager(context: Context) {
         prefs.edit().putBoolean(KEY_IS_BOLD, bold).apply()
     }
 
-    private val _darkMode = MutableStateFlow(prefs.getBoolean(KEY_DARK_MODE, false))
+    private val _darkMode = MutableStateFlow(prefs.getBoolean(KEY_DARK_MODE, true))
     val darkMode: StateFlow<Boolean> = _darkMode.asStateFlow()
 
     fun setDarkMode(dark: Boolean) {

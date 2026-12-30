@@ -25,6 +25,7 @@ import com.example.utils.JapaManager
 import com.example.utils.Parayan
 import com.example.utils.ParayanManager
 import com.example.utils.marathiTime
+import com.example.utils.SettingsManager
 import com.example.widget.SevaWidget
 import java.util.Date
 import java.util.TimeZone
@@ -275,5 +276,14 @@ class SevaTest {
       assertTrue(it.findViewById<TextView>(R.id.widget_japa).text.contains("माळा"))
     }
     assertNull(shown(120).findViewById<TextView>(R.id.widget_thought))
+  }
+
+  @Test
+  fun `the app is dark until the reader chooses light`() {
+    val app = ApplicationProvider.getApplicationContext<Context>()
+    app.getSharedPreferences("app_settings", Context.MODE_PRIVATE).edit().clear().commit()
+    assertTrue(SettingsManager(app).darkMode.value)
+    SettingsManager(app).setDarkMode(false)
+    assertFalse(SettingsManager(app).darkMode.value)
   }
 }
