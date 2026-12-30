@@ -8,6 +8,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 
 internal val DarkColorScheme = darkColorScheme(
@@ -58,6 +59,11 @@ internal val LightColorScheme = lightColorScheme(
     surfaceContainerHighest = LightSurfaceVariant,
     outline = SandOutline,
     outlineVariant = SandOutlineLight,
+)
+
+/** Behind the white text of a coloured header. */
+fun headerBrush(darkTheme: Boolean): Brush = Brush.horizontalGradient(
+    if (darkTheme) listOf(DarkHeaderStart, DarkHeaderEnd) else listOf(DeepSaffron, HeaderSaffron)
 )
 
 @Composable

@@ -1,12 +1,19 @@
 package com.example.ui
 
+import android.app.Activity
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -17,6 +24,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
 import com.example.ui.screens.*
+import com.example.utils.SettingsManager
 
 sealed class Screen(val route: String, val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
     object Home : Screen("home", "मुख्यपृष्ठ", Icons.Filled.Home)
@@ -39,6 +47,17 @@ sealed class Screen(val route: String, val title: String, val icon: androidx.com
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+
+    // These screens have a dark header in both themes, so they need light status bar icons.
+    val route = navController.currentBackStackEntryAsState().value?.destination?.route
+    val view = LocalView.current
+    val context = LocalContext.current
+    val darkMode by remember { SettingsManager.getInstance(context) }.darkMode.collectAsState()
+    LaunchedEffect(route, darkMode) {
+        val window = (context as? Activity)?.window ?: return@LaunchedEffect
+        val darkHeader = route == null || route == Screen.Home.route || route == Screen.Japamala.route
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkMode && !darkHeader
+    }
 
     NavHost(
         navController = navController,

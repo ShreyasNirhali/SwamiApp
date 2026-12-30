@@ -13,6 +13,9 @@ data class Song(val singer: String, val url: String)
 /** An aarti or a stotra. */
 data class Prayer(val id: Int, val title: String, val content: String, val song: Song? = null)
 
+/** A mantra for the japamala. [id] is saved on the phone with its count, so it must never change. */
+data class Mantra(val id: String, val title: String, val text: String)
+
 /** Reads the texts in `assets/texts`. Each file is read once, when it is first needed. */
 object Texts {
     const val CHAPTER_COUNT = 21
@@ -20,6 +23,7 @@ object Texts {
     private val chapters = arrayOfNulls<Chapter>(CHAPTER_COUNT)
     private var aartis: List<Prayer>? = null
     private var stotras: List<Prayer>? = null
+    private var mantras: List<Mantra>? = null
 
     fun chapterTitle(index: Int): String =
         "अध्याय " + (index + 1).toString().map { '०' + (it - '0') }.joinToString("")
@@ -39,6 +43,24 @@ object Texts {
 
     fun stotras(context: Context): List<Prayer> =
         stotras ?: prayers(context, "stotras.json").also { stotras = it }
+
+    /** The mantras to choose from in the japamala. One that is also a stotra takes its text from there. */
+    fun mantras(context: Context): List<Mantra> = mantras ?: run {
+        val json = JSONArray(read(context, "mantras.json"))
+        List(json.length()) { i ->
+            val mantra = json.getJSONObject(i)
+            Mantra(
+                id = mantra.getString("id"),
+                title = mantra.getString("title"),
+                text = if (mantra.has("stotra")) {
+                    stotras(context).first { it.id == mantra.getInt("stotra") }.content
+                        .substringAfter("\n\n") // without its heading, which the title already gives
+                } else {
+                    mantra.getJSONArray("lines").strings().joinToString("\n")
+                }
+            )
+        }.also { mantras = it }
+    }
 
     private fun prayers(context: Context, file: String): List<Prayer> {
         val json = JSONArray(read(context, file))
