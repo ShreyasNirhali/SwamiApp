@@ -247,9 +247,8 @@ class SevaTest {
     all.forEach { thought ->
       assertEquals(thought.source, 4, thought.lines.size)
       assertTrue(thought.source, thought.lines.none { it.isBlank() || it.any { c -> c in "॥।?" } })
-      thought.chapter?.let { assertTrue(thought.lines.first() in Texts.chapter(context, it)!!.stanzas[thought.stanza]) }
+      assertTrue(thought.lines.first() in Texts.chapter(context, thought.chapter)!!.stanzas[thought.stanza])
     }
-    assertEquals(205, all.count { it.chapter == null })
   }
 
   @Test
