@@ -34,12 +34,16 @@ fun TemplePage(
     title: String,
     onBack: () -> Unit,
     sky: List<Color> = listOf(SanctumDark, SanctumLight),
+    /** One button at the end of the title. */
+    action: (@Composable () -> Unit)? = null,
+    /** A bar below the page. It keeps clear of the navigation bar by itself. */
+    bottomBar: (@Composable () -> Unit)? = null,
     hero: @Composable ColumnScope.() -> Unit,
     content: LazyListScope.() -> Unit
-) {
+) = Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+        modifier = Modifier.weight(1f).fillMaxWidth(),
+        contentPadding = if (bottomBar == null) WindowInsets.navigationBars.asPaddingValues() else PaddingValues(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -64,8 +68,9 @@ fun TemplePage(
                         lineHeight = 36.sp,
                         color = LampGold,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f).padding(end = 48.dp).semantics { heading() }
+                        modifier = Modifier.weight(1f).padding(end = if (action == null) 48.dp else 0.dp).semantics { heading() }
                     )
+                    action?.invoke()
                 }
                 hero()
             }
@@ -73,6 +78,7 @@ fun TemplePage(
         content()
         item { Spacer(Modifier.height(12.dp)) }
     }
+    bottomBar?.invoke()
 }
 
 /** A line of text under the drawing of a temple page. */

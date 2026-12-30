@@ -42,6 +42,12 @@ The suvichar changes every five minutes with the clock (`DailyThought.kt`). It c
   Wikisource; where these differ, the line that fits the metre was taken, and clear misprints were corrected.
   No printed book was at hand.
 
+## Information about Swami
+
+`mahiti.json` holds the page स्वामींविषयी माहिती. The life and the disciples follow the Saramrut; what is only told or
+believed is worded that way, and the birth of Swami is given as unknown. `ContentTest` compares the sayings with the
+chapters they come from. Do not add a saying without its book.
+
 ## Dinvishesh
 
 `app/src/main/assets/dinvishesh.json` has a text for a day as `MM-dd`. A day without one shows no dinvishesh.

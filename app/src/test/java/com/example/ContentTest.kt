@@ -102,4 +102,22 @@ class ContentTest {
     }
     prayers.forEach { assertFalse(it.title, otherScript.containsMatchIn(it.title + it.content)) }
   }
+
+  @Test
+  fun `the information about Swami quotes the Saramrut word for word`() {
+    val topics = Texts.mahiti(context)
+    assertEquals(6, topics.size)
+    val words = { text: String -> text.replace(Regex("[^\u0900-\u0963]+"), " ").trim() }
+    val number = { text: String -> text.map { '0' + (it - '०') }.joinToString("").toInt() }
+    var quotes = 0
+    topics.flatMap { it.paragraphs }.forEach { paragraph ->
+      assertFalse(paragraph, otherScript.containsMatchIn(paragraph) || paragraph.isBlank())
+      Regex("‘([^’]+)’ \\(सारामृत, अध्याय ([०-९]+), ओवी ([०-९]+)\\)").find(paragraph)?.destructured?.let { (quote, chapter, verse) ->
+        val printed = verses(chapters[number(chapter) - 1].stanzas).first { it.first == number(verse) }.second
+        assertTrue(quote, words(quote) in words(printed))
+        quotes++
+      }
+    }
+    assertEquals(4, quotes)
+  }
 }

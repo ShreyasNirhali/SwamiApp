@@ -16,6 +16,9 @@ data class Prayer(val id: Int, val title: String, val content: String, val song:
 /** A mantra for the japamala. [id] is saved on the phone with its count, so it must never change. */
 data class Mantra(val id: String, val title: String, val text: String)
 
+/** A part of the page about Swami. [hint] says in a few words what is in it. */
+data class Topic(val title: String, val hint: String, val paragraphs: List<String>)
+
 /** Reads the texts in `assets/texts`. Each file is read once, when it is first needed. */
 object Texts {
     const val CHAPTER_COUNT = 21
@@ -24,6 +27,7 @@ object Texts {
     private var aartis: List<Prayer>? = null
     private var stotras: List<Prayer>? = null
     private var mantras: List<Mantra>? = null
+    private var mahiti: List<Topic>? = null
 
     fun chapterTitle(index: Int): String =
         "अध्याय " + (index + 1).toString().map { '०' + (it - '0') }.joinToString("")
@@ -60,6 +64,14 @@ object Texts {
                 }
             )
         }.also { mantras = it }
+    }
+
+    fun mahiti(context: Context): List<Topic> = mahiti ?: run {
+        val json = JSONArray(read(context, "mahiti.json"))
+        List(json.length()) { i ->
+            val topic = json.getJSONObject(i)
+            Topic(topic.getString("title"), topic.getString("hint"), topic.getJSONArray("paragraphs").strings())
+        }.also { mahiti = it }
     }
 
     private fun prayers(context: Context, file: String): List<Prayer> {
