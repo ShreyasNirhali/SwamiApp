@@ -315,10 +315,16 @@ class SevaTest {
   fun `the morning notification says what is today`() {
     fun on(date: String) = Reminders.today(context, Days.parse(date), "पुणे")
     assertEquals("आज श्री स्वामी समर्थ प्रकट दिन", on("2027-04-08").first)
-    val sankashti = Panchang.get(context).events.first { it.kind == FestivalKind.SANKASHTI && it.day >= Days.parse("2027-01-01") }
-    val (title, text) = Reminders.today(context, sankashti.day, "पुणे")
-    assertTrue(title, "संकष्ट चतुर्थी" in title)
-    assertTrue(text, "चंद्रोदय (पुणे): रात्री" in text && "दिनविशेष: " in text)
+    // Every sankashti is named in the title and, with its moonrise, in the line that a closed notification shows.
+    val sankashtis = Panchang.get(context).events.filter { it.kind == FestivalKind.SANKASHTI }
+    assertEquals(25, sankashtis.size)
+    sankashtis.forEach {
+      val (title, text) = Reminders.today(context, it.day, "पुणे")
+      assertTrue(title, "संकष्ट चतुर्थी" in title)
+      assertTrue(text, text.startsWith("${it.name}, चंद्रोदय (पुणे): रात्री"))
+    }
+    assertEquals("आज मकर संक्रांत, संकष्ट चतुर्थी", on("2028-01-15").first)
+    assertTrue("दिनविशेष: " in on("2027-01-25").second)
     // A day without a festival has its tithi, and a day without a dinvishesh no empty line.
     assertEquals("आज " + Panchang.get(context).tithi(Days.parse("2027-06-02")), on("2027-06-02").first)
     assertFalse("दिनविशेष" in on("2027-06-02").second)
