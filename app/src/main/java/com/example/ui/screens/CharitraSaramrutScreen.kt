@@ -187,18 +187,32 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int, stanza
         }
     )
     val readAloud = viewModel<ReadAloud>()
-    val spoken = readAloud.state.collectAsState().value.current
+    val listening by readAloud.state.collectAsState()
+    val spoken = listening.current
     val dragged by listState.interactionSource.collectIsDraggedAsState()
     // A look at one verse, from the thought of the day, only counts as reading once the reader goes on.
     var reading by rememberSaveable { mutableStateOf(stanza == null) }
     if (dragged || spoken != null) reading = true
+    // While a chapter is heard, its place is the verse being read, although its end may already be on the screen.
+    // That also holds when it is paused, until the reader scrolls on.
+    val listenPlaces by settingsManager.listenPlaces.collectAsState()
+    var scrolled by remember { mutableStateOf(false) }
+    LaunchedEffect(spoken) { if (spoken != null) scrolled = false }
+    LaunchedEffect(dragged) { if (dragged) scrolled = true }
     val parayan = remember { ParayanManager.getInstance(context) }
     LaunchedEffect(adhyayIndex, reading) {
         if (!reading) return@LaunchedEffect
         snapshotFlow {
             val atEnd = listState.layoutInfo.totalItemsCount > 0 && !listState.canScrollForward
-            listState.firstVisibleItemIndex to atEnd
-        }.collect { (item, atEnd) ->
+            val voice = if (scrolled) null else listening.current ?: listenPlaces[adhyayIndex]?.passage
+            Triple(listState.firstVisibleItemIndex, atEnd, voice)
+        }.collect { (item, atEnd, voice) ->
+            if (voice != null) {
+                if (listening.current != null && (voice > 0 || settingsManager.readingPosition.value?.chapter == adhyayIndex)) {
+                    settingsManager.setReadingPosition(ReadingPosition(adhyayIndex, voice + 1))
+                }
+                return@collect
+            }
             if (atEnd) parayan.setRead(adhyayIndex)
             when {
                 atEnd -> settingsManager.setReadingPosition(
@@ -245,7 +259,7 @@ fun CharitraReadingScreen(navController: NavController, adhyayIndex: Int, stanza
             )
         },
         bottomBar = {
-            ListenBar(readAloud, stanzas, startAt = {
+            ListenBar(readAloud, stanzas, chapter = adhyayIndex, startAt = {
                 // Begin at the verse on the screen, or from the top once the chapter has been read.
                 if (listState.canScrollForward) listState.firstVisibleItemIndex - 1 else 0
             })
