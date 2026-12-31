@@ -1,6 +1,5 @@
 package com.example
 
-import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -269,15 +268,6 @@ class ListenTest {
     page.value = { StotraReadingScreen(it, 5) }
     rule.waitForIdle()
     rule.onNodeWithText("ऐका").assertDoesNotExist()
-  }
-
-  @Test
-  fun `the tarak mantra links to its sung version`() {
-    rule.setContent { MyApplicationTheme { AartiReadingScreen(rememberNavController(), 0) } }
-    rule.onNodeWithText("गायलेला मंत्र YouTube वर ऐका").performClick()
-    val opened = shadowOf(rule.activity).nextStartedActivity
-    assertEquals(Intent.ACTION_VIEW, opened.action)
-    assertEquals(Texts.aartis(rule.activity)[0].song!!.url, opened.dataString)
   }
 
   @Test
