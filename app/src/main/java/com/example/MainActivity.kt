@@ -21,6 +21,7 @@ import androidx.work.WorkManager
 import com.example.reminders.Reminders
 import com.example.ui.AppNavigation
 import com.example.ui.Screen
+import com.example.ui.screens.RingOnTimeQuestion
 import com.example.ui.theme.MyApplicationTheme
 import com.example.utils.SettingsManager
 import com.example.widget.SevaWidget
@@ -51,6 +52,7 @@ class MainActivity : ComponentActivity() {
             MyApplicationTheme(darkTheme = darkMode) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppNavigation(openRoute = intent.getStringExtra(EXTRA_OPEN))
+                    RingOnTimeQuestion()
                 }
             }
         }

@@ -4,11 +4,14 @@ import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import com.example.MainActivity
 import com.example.R
@@ -41,9 +44,8 @@ data class ReminderSettings(
     val eveningTime: Int = 19 * 60,
     val festivals: Boolean = true,
     val ekadashis: Boolean = false,
-    /** What is today: the festival or tithi and the dinvishesh. */
-    val today: Boolean = true,
-    val todayTime: Int = 7 * 60
+    /** What is today, always at [Reminders.TODAY]: the festival or tithi and the dinvishesh. */
+    val today: Boolean = true
 )
 
 class ReminderStore(private val prefs: SharedPreferences) {
@@ -55,17 +57,22 @@ class ReminderStore(private val prefs: SharedPreferences) {
             .putBoolean("morning", next.morning).putInt("morning_time", next.morningTime)
             .putBoolean("evening", next.evening).putInt("evening_time", next.eveningTime)
             .putBoolean("festivals", next.festivals).putBoolean("ekadashis", next.ekadashis)
-            .putBoolean("today", next.today).putInt("today_time", next.todayTime)
+            .putBoolean("today", next.today)
             .apply()
         _settings.value = next
     }
+
+    /** Whether the reader was asked once to let the reminders ring on the minute. */
+    var askedForExact: Boolean
+        get() = prefs.getBoolean("asked_exact", false)
+        set(value) = prefs.edit().putBoolean("asked_exact", value).apply()
 
     private fun load() = ReminderSettings().let {
         ReminderSettings(
             prefs.getBoolean("morning", it.morning), prefs.getInt("morning_time", it.morningTime),
             prefs.getBoolean("evening", it.evening), prefs.getInt("evening_time", it.eveningTime),
             prefs.getBoolean("festivals", it.festivals), prefs.getBoolean("ekadashis", it.ekadashis),
-            prefs.getBoolean("today", it.today), prefs.getInt("today_time", it.todayTime)
+            prefs.getBoolean("today", it.today)
         )
     }
 
@@ -83,18 +90,37 @@ class ReminderStore(private val prefs: SharedPreferences) {
 
 /**
  * Sets the alarms behind the reminders. Each one rings once and is set again when it has rung, when the
- * phone restarts and when the app opens. Android may ring them some minutes late to save battery: exact
- * alarms need a permission that Google Play keeps for clock and calendar apps.
+ * phone restarts and when the app opens. They ring on the minute where the phone allows it ([onTime]).
+ * Elsewhere Android may ring them up to an hour late to save battery. The permission that needs no question
+ * (USE_EXACT_ALARM) is kept by Google Play for alarm and calendar apps.
  */
 object Reminders {
     enum class Kind { MORNING, EVENING, FESTIVAL, NEW_DAY, TODAY }
 
+    /** Seven in the morning. */
+    const val TODAY = 7 * 60
     private const val FESTIVAL_EVE = 18 * 60
+
+    /** Whether the phone lets the alarms ring on the minute. */
+    fun onTime(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
+
+    /** Opens the page of the phone's settings where the reader can allow that. */
+    fun askToRingOnTime(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val app = Uri.fromParts("package", context.packageName, null)
+        try {
+            context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app))
+        } catch (_: ActivityNotFoundException) {
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
+        }
+    }
 
     fun schedule(context: Context) {
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val settings = ReminderStore.getInstance(context).settings.value
         val now = System.currentTimeMillis()
+        val onTime = onTime(context)
         Kind.entries.forEach { kind ->
             val alarm = PendingIntent.getBroadcast(
                 context, kind.ordinal,
@@ -106,12 +132,13 @@ object Reminders {
                 Kind.EVENING -> if (settings.evening) next(settings.eveningTime, now) else null
                 Kind.FESTIVAL -> nextFestival(context, settings, now)?.let { eveOf(it) }
                 Kind.NEW_DAY -> if (SevaWidget.isPlaced(context)) Days.moment(Days.of() + 1, 1) else null
-                Kind.TODAY -> if (settings.today) next(settings.todayTime, now) else null
+                Kind.TODAY -> if (settings.today) next(TODAY, now) else null
             }
             when {
                 time == null -> alarms.cancel(alarm)
                 // The widget only has to be right when somebody looks at it, so this one wakes nothing.
                 kind == Kind.NEW_DAY -> alarms.set(AlarmManager.RTC, time, alarm)
+                onTime -> alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, alarm)
                 else -> alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, alarm)
             }
         }
