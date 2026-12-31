@@ -6,7 +6,6 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
@@ -102,12 +101,6 @@ class SevaScreensTest {
     val next = hasContentDescription("पुढील सुविचार")
     list.performScrollToNode(next)
     rule.onNodeWithContentDescription("हाच सुविचार ठेवा").performClick()
-    // Suvichars of the Manache Shlok have no page in the app, so turn to one of the Saramrut.
-    var turns = 0
-    while (rule.onAllNodesWithText("  पोथीत वाचा").fetchSemanticsNodes().isEmpty() && turns++ < 10) {
-      rule.onNode(next).performClick()
-      rule.waitForIdle()
-    }
     val source = rule.onNode(hasText("सारामृत, ", substring = true)).fetchSemanticsNode().config[SemanticsProperties.Text].first().text
     val thought = DailyThoughts.all(rule.activity).first { it.source == source }
     list.performScrollToNode(hasText("  पोथीत वाचा"))

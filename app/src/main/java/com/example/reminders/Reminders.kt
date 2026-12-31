@@ -147,7 +147,8 @@ object Reminders {
             listOfNotNull(Days.dayAndMonth(day), tithi.takeIf { it != title }).joinToString(" · ")
         )
         events.forEach { event ->
-            event.moonriseIn(panchang, town)?.let { lines += "चंद्रोदय ($town): ${marathiTime(it)}" }
+            // First, because a closed notification shows only the first line.
+            event.moonriseIn(panchang, town)?.let { lines.add(0, "${event.name}, चंद्रोदय ($town): ${marathiTime(it)}") }
             event.span()?.let { lines += "${if (event.moon == 15) "पौर्णिमा" else "अमावास्या"}: $it" }
         }
         Dinvishesh.of(context, day)?.let { lines += "दिनविशेष: $it" }

@@ -3,12 +3,12 @@ package com.example.data
 import android.content.Context
 import org.json.JSONArray
 
-/** Four lines of verse. [chapter] and [stanza] lead to a verse of the Saramrut, counted from 0; others have none. */
-data class DailyThought(val lines: List<String>, val source: String, val chapter: Int? = null, val stanza: Int = 0)
+/** Four lines of verse. [chapter] and [stanza] lead to it in the Saramrut, counted from 0. */
+data class DailyThought(val lines: List<String>, val source: String, val chapter: Int, val stanza: Int)
 
 /**
- * The suvichars: verses of the Saramrut and the Manache Shlok of Samarth Ramdas. `daily_verses.json` only
- * says which verses; the words come from the chapters, so a correction there is seen here too.
+ * The suvichars, all verses of the Saramrut. `daily_verses.json` only says which ones; the words come from
+ * the chapters, so a correction there is seen here too.
  */
 object DailyThoughts {
     /** How long one suvichar stays. */
@@ -23,26 +23,10 @@ object DailyThoughts {
     /** The suvichar of a stretch of five minutes, counted from 1970. */
     fun at(context: Context, slot: Long): DailyThought = all(context).let { it[Math.floorMod(slot, it.size.toLong()).toInt()] }
 
-    /** The two sources by turns, so that each is spread over the whole row. */
     fun all(context: Context): List<DailyThought> = thoughts ?: run {
-        fun spread(all: List<DailyThought>) = all.mapIndexed { i, thought -> (i + 0.5) / all.size to thought }
-        (spread(verses(context)) + spread(shloks(context))).sortedBy { it.first }.map { it.second }
+        val json = JSONArray(context.assets.open("texts/daily_verses.json").bufferedReader().use { it.readText() })
+        List(json.length()) { i -> json.getJSONObject(i).let { read(context, it.getInt("chapter"), it.getInt("verse")) } }
     }.also { thoughts = it }
-
-    private fun verses(context: Context): List<DailyThought> {
-        val json = array(context, "daily_verses.json")
-        return List(json.length()) { i -> json.getJSONObject(i).let { read(context, it.getInt("chapter"), it.getInt("verse")) } }
-    }
-
-    private fun shloks(context: Context): List<DailyThought> {
-        val json = array(context, "manache_shlok.json")
-        return List(json.length()) { i ->
-            DailyThought(json.getString(i).split('\n'), "मनाचे श्लोक, ${marathi(i + 1)}, समर्थ रामदास")
-        }
-    }
-
-    private fun array(context: Context, name: String) =
-        JSONArray(context.assets.open("texts/$name").bufferedReader().use { it.readText() })
 
     private fun marathi(number: Int) = number.toString().map { '०' + (it - '0') }.joinToString("")
 

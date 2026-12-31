@@ -356,7 +356,13 @@ fun AboutUsScreen(navController: NavController) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(16.dp))
-            
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.swami_icon),
+                contentDescription = "श्री स्वामी समर्थ ॲपचा लोगो",
+                modifier = Modifier.size(160.dp)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
             Text(
                 text = "श्री स्वामी समर्थ - भक्ती आणि आध्यात्मिक सेवा हे ॲप श्री स्वामी समर्थ महाराजांच्या भक्तांसाठी तयार करण्यात आले आहे.\n\nया ॲपचा उद्देश भक्तांना आरती, मंत्र, पोथी, नामजप, पारायण आणि इतर आध्यात्मिक माहिती एकाच ठिकाणी सहज उपलब्ध करून देणे हा आहे.\n\nहे ॲप विशेषतः ज्येष्ठ नागरिकांना लक्षात घेऊन विकसित करण्यात आले आहे. त्यामुळे साधी मराठी भाषा, मोठी अक्षरे आणि वापरण्यास सोपा इंटरफेस यांना प्राधान्य देण्यात आले आहे.",
                 style = MaterialTheme.typography.bodyLarge,

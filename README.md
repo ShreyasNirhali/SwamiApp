@@ -34,13 +34,9 @@ decides how the verse marks and numbers are spoken; it never changes the texts t
 
 ## Suvichar
 
-The suvichar changes every five minutes with the clock (`DailyThought.kt`). It comes from two sources by turns:
-
-- Verses of the Saramrut. `daily_verses.json` lists chapter and verse numbers only, so the words always match
-  the chapters. Do not list a verse that `ContentTest` still has to check.
-- All 205 मनाचे श्लोक of Samarth Ramdas, in `manache_shlok.json`. They were compared in two copies on Marathi
-  Wikisource; where these differ, the line that fits the metre was taken, and clear misprints were corrected.
-  No printed book was at hand.
+The suvichar changes every five minutes with the clock (`DailyThought.kt`). All suvichars are verses of the Saramrut,
+because they should be about Swami only. `daily_verses.json` lists chapter and verse numbers, so the words always
+match the chapters. Do not list a verse that `ContentTest` still has to check.
 
 ## Information about Swami
 

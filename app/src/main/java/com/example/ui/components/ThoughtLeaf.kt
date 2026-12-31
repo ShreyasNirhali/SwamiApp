@@ -129,7 +129,7 @@ fun ThoughtLeaf(onOpen: (DailyThought) -> Unit, onShare: (DailyThought) -> Unit)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             val colors = ButtonDefaults.textButtonColors(contentColor = PothiRed)
-            if (thought.chapter != null) TextButton(onClick = { onOpen(thought) }, colors = colors) {
+            TextButton(onClick = { onOpen(thought) }, colors = colors) {
                 Icon(Icons.AutoMirrored.Filled.MenuBook, null, Modifier.size(20.dp))
                 Text("  पोथीत वाचा", fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
