@@ -52,8 +52,10 @@ fun RemindersScreen(navController: NavController) {
     val settings by store.settings.collectAsState()
 
     var allowed by remember { mutableStateOf(true) }
+    var onTime by remember { mutableStateOf(true) }
     LifecycleResumeEffect(Unit) {
         allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onTime = Reminders.onTime(context)
         onPauseOrDispose { }
     }
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
@@ -102,20 +104,14 @@ fun RemindersScreen(navController: NavController) {
     ) {
         val side = Modifier.padding(horizontal = 16.dp)
         if (!allowed) item {
-            Surface(
-                shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = side.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(
-                        "फोनमध्ये या ॲपच्या सूचना बंद आहेत, त्यामुळे आठवण येणार नाही.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    TextButton(
-                        onClick = { context.startActivity(notificationSettings(context.packageName)) },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)
-                    ) { Text("सूचना सुरू करा", fontWeight = FontWeight.Bold) }
-                }
+            Notice("फोनमध्ये या ॲपच्या सूचना बंद आहेत, त्यामुळे आठवण येणार नाही.", "सूचना सुरू करा", side) {
+                context.startActivity(notificationSettings(context.packageName))
             }
+        }
+        if (!onTime) item {
+            Notice(
+                "‘अलार्म आणि रिमाइंडर’ ही परवानगी नसल्यामुळे आठवण आणि सकाळी ७ ची सूचना उशिरा येऊ शकते.", "वेळेवर येऊ द्या", side
+            ) { Reminders.askToRingOnTime(context) }
         }
         item {
             BellRow(
@@ -131,19 +127,12 @@ fun RemindersScreen(navController: NavController) {
                 onTime = { chooseTime(settings.eveningTime) { save(settings.copy(eveningTime = it, evening = true)) } }
             )
         }
-        item {
-            Text(
-                "फोनची बॅटरी वाचवण्यासाठी आठवण कधी कधी थोडी उशिरा येऊ शकते.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground, modifier = side
-            )
-        }
         item { SectionTitle("इतर सूचना", side) }
         item {
             BellRow(
-                "आजचा दिवस", settings.today, settings.todayTime, side,
+                "आजचा दिवस", settings.today, Reminders.TODAY, side,
                 text = "सण, तिथी, चंद्रोदय आणि दिनविशेष",
-                onSwitch = { save(settings.copy(today = it)) },
-                onTime = { chooseTime(settings.todayTime) { save(settings.copy(todayTime = it, today = true)) } }
+                onSwitch = { save(settings.copy(today = it)) }
             )
         }
         item {
@@ -163,6 +152,53 @@ fun RemindersScreen(navController: NavController) {
             }
         }
     }
+}
+
+@Composable
+private fun Notice(text: String, button: String, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(text, style = MaterialTheme.typography.bodySmall)
+            TextButton(
+                onClick = onClick,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimaryContainer)
+            ) { Text(button, fontWeight = FontWeight.Bold) }
+        }
+    }
+}
+
+/**
+ * Asks once, when the app opens, to let the 7 AM notification come on the minute. It waits until notifications
+ * are allowed, because the phone asks about those first.
+ */
+@Composable
+fun RingOnTimeQuestion() {
+    val context = LocalContext.current
+    val store = remember { ReminderStore.getInstance(context) }
+    var ask by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        ask = !store.askedForExact && store.settings.value.today && !Reminders.onTime(context) &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose { }
+    }
+    if (!ask) return
+    fun answered() {
+        store.askedForExact = true
+        ask = false
+    }
+    AlertDialog(
+        onDismissRequest = ::answered,
+        title = { Text("सूचना बरोबर ७ वाजता") },
+        text = {
+            Text("रोज सकाळी बरोबर ७ वाजता आजचा दिवस सांगण्यासाठी पुढच्या पानावर ‘अलार्म आणि रिमाइंडर’ ची परवानगी द्या. नाहीतर सूचना उशिरा येऊ शकते.")
+        },
+        confirmButton = {
+            TextButton(onClick = { answered(); Reminders.askToRingOnTime(context) }) { Text("परवानगी द्या") }
+        },
+        dismissButton = { TextButton(onClick = ::answered) { Text("नको") } }
+    )
 }
 
 /** The bell swings out and comes to rest when it is switched on. */
@@ -189,7 +225,7 @@ private fun notificationSettings(packageName: String): Intent = if (Build.VERSIO
 @Composable
 private fun BellRow(
     title: String, on: Boolean, time: Int, modifier: Modifier, text: String? = null,
-    onSwitch: (Boolean) -> Unit, onTime: () -> Unit
+    onSwitch: (Boolean) -> Unit, onTime: (() -> Unit)? = null
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -210,12 +246,12 @@ private fun BellRow(
                 }
                 Switch(checked = on, onCheckedChange = null)
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     marathiTime(time), style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = onTime) { Text("वेळ बदला") }
+                if (onTime != null) TextButton(onClick = onTime) { Text("वेळ बदला") }
             }
         }
     }

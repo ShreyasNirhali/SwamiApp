@@ -19,7 +19,7 @@ Release builds are signed with the key in `KEYSTORE_PATH`, `STORE_PASSWORD` and 
 Paths are under `app/src/main/java/com/example`.
 
 - `data/`: loads the texts, and stores bookmarks
-- `reminders/`: the bells, the 7 AM notification with what is today, the festival reminders, and the alarms behind them
+- `reminders/`: the bells, the 7 AM notification with what is today, the festival reminders, and the alarms behind them. They ring on the minute once the reader allows "Alarms & reminders"
 - `ui/components/`: the font settings sheet, the listen bar, and the drawings of the temple pages (`TempleArt.kt`)
 - `ui/screens/`: one or more screens per file
 - `utils/`: saved settings, japa count and history, the parayan plan, and reading the texts aloud (`ReadAloud.kt`)

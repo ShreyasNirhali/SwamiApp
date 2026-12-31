@@ -43,6 +43,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.annotation.Config
 
 /** The numbers behind the parayan plan, japa history, festivals, reminders, daily thought and widget. */
@@ -336,7 +337,6 @@ class SevaTest {
   fun `one notification at seven is on from the start`() {
     val fresh = ReminderStore(prefs("new")).settings.value
     assertTrue(fresh.today)
-    assertEquals(7 * 60, fresh.todayTime)
     assertFalse(fresh.morning || fresh.evening || fresh.ekadashis)
   }
 
@@ -359,6 +359,30 @@ class SevaTest {
     store.save(ReminderSettings(festivals = false, today = false))
     Reminders.schedule(context)
     assertEquals(0, alarms.scheduledAlarms.size)
+  }
+
+  @Test
+  fun `the notification of the day rings at seven on the minute`() {
+    val alarms = shadowOf(context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
+    // A time that was chosen in 1.0.4 no longer counts.
+    context.getSharedPreferences("reminders", Context.MODE_PRIVATE).edit().putInt("today_time", 9 * 60).commit()
+    ReminderStore.getInstance(context).save(ReminderSettings(festivals = false))
+
+    ShadowAlarmManager.setCanScheduleExactAlarms(false)
+    Reminders.schedule(context)
+    assertTrue(alarms.scheduledAlarms.single().windowLengthMs != 0L)
+
+    // Android tells it when the reader allows it.
+    ShadowAlarmManager.setCanScheduleExactAlarms(true)
+    ReminderReceiver().onReceive(context, Intent(AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED))
+    val alarm = alarms.scheduledAlarms.single()
+    assertEquals(0L, alarm.windowLengthMs)
+    assertTrue(alarm.isAllowWhileIdle)
+    val rings = java.util.Calendar.getInstance().apply { timeInMillis = alarm.triggerAtMs }
+    assertEquals(
+      listOf(7, 0, 0),
+      listOf(java.util.Calendar.HOUR_OF_DAY, java.util.Calendar.MINUTE, java.util.Calendar.SECOND).map { rings.get(it) }
+    )
   }
 
   // Widget
