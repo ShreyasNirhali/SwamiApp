@@ -1,9 +1,13 @@
 package com.example
 
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -13,11 +17,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.data.Texts
 import com.example.ui.screens.*
 import com.example.ui.theme.MyApplicationTheme
+import com.example.utils.ListenPlace
 import com.example.utils.ReadAloud
+import com.example.utils.ReadingPosition
 import com.example.utils.SettingsManager
 import com.example.utils.paragraphs
 import com.example.utils.spokenText
@@ -54,6 +61,7 @@ class ListenTest {
     val settings = SettingsManager.getInstance(rule.activity)
     settings.setReadingPosition(null)
     settings.setSpeechSpeed(1f)
+    settings.listenPlaces.value.keys.forEach { settings.setListenPlace(it, null) }
   }
 
   private fun openChapter(index: Int) = rule.setContent {
@@ -115,6 +123,60 @@ class ListenTest {
   }
 
   @Test
+  fun `pausing in a verse goes on from the same word, also after the chapter was closed`() {
+    ShadowTextToSpeech.addLanguageAvailability(marathi)
+    val chapter = chapter(1)
+    val settings = SettingsManager.getInstance(rule.activity)
+    val word = chapter[30].indexOf(' ', 20) + 1
+    settings.setListenPlace(1, ListenPlace(30, word))
+    openChapter(1)
+    rule.onNodeWithText("पुढे ऐका").performClick()
+    voiceIsReady()
+    assertEquals(listOf(chapter[30].substring(word)) + chapter.drop(31), spoken)
+    // Heard to its end, the chapter starts afresh.
+    assertEquals(emptyMap<Int, ListenPlace>(), settings.listenPlaces.value)
+    rule.onNodeWithText("ऐका").assertIsDisplayed()
+  }
+
+  @Test
+  fun `the place of the voice is kept when it is paused`() {
+    ShadowTextToSpeech.addLanguageAvailability(marathi)
+    val settings = SettingsManager.getInstance(rule.activity)
+    val reader = ReadAloud(rule.activity.application)
+    val reading = chapter(1)[30]
+    reader.start(Texts.chapter(rule.activity, 1)!!.stanzas, ListenPlace(30), chapter = 1)
+    shadowOf(voice).onInitListener.onInit(TextToSpeech.SUCCESS)
+    // In this order the pause comes before the simulated voice says that it has finished the verse.
+    val main = Handler(Looper.getMainLooper())
+    main.post {
+      shadowOf(voice).utteranceProgressListener.onRangeStart("1 0 last", 24, 30, 0)
+      main.post { reader.pause() }
+    }
+    shadowOf(Looper.getMainLooper()).idle()
+    assertEquals(listOf(reading), spoken)
+    assertEquals(ListenPlace(30, 24), settings.listenPlaces.value[1])
+    reader.resume()
+    assertEquals(reading.substring(24), spoken.last())
+  }
+
+  @Test
+  fun `the end of a chapter on the screen does not lose the verse being heard`() {
+    openChapter(1)
+    rule.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+    rule.waitForIdle()
+    listen()
+    val heard = SettingsManager.getInstance(rule.activity).readingPosition.value!!
+    repeat(8) { press("पुढे") }
+    press("थांबवा")
+    val settings = SettingsManager.getInstance(rule.activity)
+    assertEquals(ReadingPosition(1, heard.item + 8), settings.readingPosition.value)
+    assertEquals(ListenPlace(heard.item + 7), settings.listenPlaces.value[1])
+    press("ऐकणे बंद करा")
+    assertEquals(ReadingPosition(1, heard.item + 8), settings.readingPosition.value)
+    rule.onNodeWithText("पुढे ऐका").assertIsDisplayed()
+  }
+
+  @Test
   fun `leaving the app pauses`() {
     ShadowTextToSpeech.addLanguageAvailability(marathi)
     openChapter(1)
@@ -172,12 +234,13 @@ class ListenTest {
   }
 
   @Test
-  fun `aartis and stotras can be heard`() {
-    ShadowTextToSpeech.addLanguageAvailability(marathi)
-    rule.setContent { MyApplicationTheme { AartiReadingScreen(rememberNavController(), 1) } }
-    listen()
-    voiceIsReady()
-    assertEquals(paragraphs(Texts.aartis(rule.activity)[1].content).map(::spokenText), spoken)
+  fun `aartis and stotras have no listen button`() {
+    val page = mutableStateOf<@Composable (NavController) -> Unit>({ AartiReadingScreen(it, 0) })
+    rule.setContent { MyApplicationTheme { page.value(rememberNavController()) } }
+    rule.onNodeWithText("ऐका").assertDoesNotExist()
+    page.value = { StotraReadingScreen(it, 5) }
+    rule.waitForIdle()
+    rule.onNodeWithText("ऐका").assertDoesNotExist()
   }
 
   @Test
@@ -187,15 +250,6 @@ class ListenTest {
     val opened = shadowOf(rule.activity).nextStartedActivity
     assertEquals(Intent.ACTION_VIEW, opened.action)
     assertEquals(Texts.aartis(rule.activity)[0].song!!.url, opened.dataString)
-  }
-
-  @Test
-  fun `a stotra can be heard`() {
-    ShadowTextToSpeech.addLanguageAvailability(marathi)
-    rule.setContent { MyApplicationTheme { StotraReadingScreen(rememberNavController(), 5) } }
-    listen()
-    voiceIsReady()
-    assertEquals(paragraphs(Texts.stotras(rule.activity)[5].content).map(::spokenText), spoken)
   }
 
   @Test

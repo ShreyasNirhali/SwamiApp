@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Where to resume the Saramrut: a chapter index and the list item that was at the top. */
 data class ReadingPosition(val chapter: Int, val item: Int)
 
+/** Where listening was paused: a passage, and the letter in its spoken text where the voice was. */
+data class ListenPlace(val passage: Int, val letter: Int = 0)
+
 class SettingsManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
 
@@ -61,6 +64,25 @@ class SettingsManager(context: Context) {
             .apply()
     }
 
+    private val _listenPlaces = MutableStateFlow(
+        prefs.getString(KEY_LISTEN_PLACES, null).orEmpty().split(' ').filter { it.isNotEmpty() }.associate { entry ->
+            val (chapter, passage, letter) = entry.split(':').map { it.toInt() }
+            chapter to ListenPlace(passage, letter)
+        }
+    )
+
+    /** The paused place of every chapter that was not heard to its end, by chapter index. */
+    val listenPlaces: StateFlow<Map<Int, ListenPlace>> = _listenPlaces.asStateFlow()
+
+    /** Pass null when the chapter has been heard to its end. */
+    fun setListenPlace(chapter: Int, place: ListenPlace?) {
+        val places = if (place == null) _listenPlaces.value - chapter else _listenPlaces.value + (chapter to place)
+        if (places == _listenPlaces.value) return
+        _listenPlaces.value = places
+        val text = places.entries.joinToString(" ") { (key, value) -> "$key:${value.passage}:${value.letter}" }
+        prefs.edit().putString(KEY_LISTEN_PLACES, text).apply()
+    }
+
     private val _town = MutableStateFlow(prefs.getString(KEY_TOWN, null) ?: Panchang.DEFAULT_TOWN)
 
     /** The town whose moonrise is shown. */
@@ -77,6 +99,7 @@ class SettingsManager(context: Context) {
         private const val KEY_IS_BOLD = "is_bold"
         private const val KEY_DARK_MODE = "dark_mode"
         private const val KEY_SPEECH_SPEED = "speech_speed"
+        private const val KEY_LISTEN_PLACES = "listen_places"
         private const val KEY_READING_CHAPTER = "reading_chapter"
         private const val KEY_READING_ITEM = "reading_item"
         

@@ -29,8 +29,9 @@ The chapters, aartis and stotras are in `app/src/main/assets/texts`, not in the 
 every entry of `stanzas` is one paragraph on the screen. `ContentTest` checks the numbering and shape
 of the verses, and lists the ones that still have to be checked against a printed pothi.
 
-The reading pages are read aloud with the Marathi text-to-speech voice of the phone. `SpokenText.kt`
-decides how the verse marks and numbers are spoken; it never changes the texts themselves.
+The chapters, the suvichar and the information pages are read aloud with the Marathi text-to-speech voice of the phone. `SpokenText.kt`
+decides how the verse marks and numbers are spoken; it never changes the texts themselves. For each chapter the app
+remembers the word where listening was paused.
 
 ## Suvichar
 

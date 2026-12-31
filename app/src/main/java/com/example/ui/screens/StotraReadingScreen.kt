@@ -21,10 +21,6 @@ import com.example.data.Texts
 import com.example.utils.SettingsManager
 import com.example.utils.paragraphs
 import com.example.ui.components.FontSettingsBottomSheet
-import com.example.ui.components.ListenBar
-import com.example.ui.components.spokenPassage
-import com.example.utils.ReadAloud
-import androidx.lifecycle.viewmodel.compose.viewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,8 +41,6 @@ fun StotraReadingScreen(navController: NavController, stotraId: Int) {
         return
     }
 
-    val readAloud = viewModel<ReadAloud>()
-    val spoken = readAloud.state.collectAsState().value.current
     val paragraphs = remember(stotra) { paragraphs(stotra.content) }
 
     Scaffold(
@@ -64,8 +58,7 @@ fun StotraReadingScreen(navController: NavController, stotraId: Int) {
                     }
                 }
             )
-        },
-        bottomBar = { ListenBar(readAloud, paragraphs) }
+        }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -96,7 +89,7 @@ fun StotraReadingScreen(navController: NavController, stotraId: Int) {
                     ),
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.fillMaxWidth().spokenPassage(spoken == i)
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(24.dp))
             }

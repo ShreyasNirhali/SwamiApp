@@ -24,11 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.utils.ListenPlace
 import com.example.utils.ReadAloud
 import com.example.utils.SettingsManager
 
@@ -39,21 +41,18 @@ private val speeds = listOf(1f to "सामान्य", 0.75f to "संथ",
 
 /**
  * The listen button at the bottom of a reading page. It turns into the player while [passages] are
- * read aloud. [startAt] is the passage to begin with.
+ * read aloud. [startAt] is the passage to begin with. With a [chapter], the bar offers to go on from the
+ * place where listening to it was paused, also after the app was closed.
  */
 @Composable
-fun ListenBar(readAloud: ReadAloud, passages: List<String>, startAt: () -> Int = { 0 }) {
+fun ListenBar(readAloud: ReadAloud, passages: List<String>, chapter: Int? = null, startAt: () -> Int = { 0 }) {
     val state by readAloud.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val settings = remember { SettingsManager.getInstance(context) }
     val speed by settings.speechSpeed.collectAsStateWithLifecycle()
+    val places by settings.listenPlaces.collectAsStateWithLifecycle()
 
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { readAloud.pause() }
-    val view = LocalView.current
-    DisposableEffect(state.isPlaying) {
-        view.keepScreenOn = state.isPlaying
-        onDispose { view.keepScreenOn = false }
-    }
+    WhileListening(readAloud)
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
         Row(
@@ -64,9 +63,31 @@ fun ListenBar(readAloud: ReadAloud, passages: List<String>, startAt: () -> Int =
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (state.current == null) {
+            val paused = places[chapter]
+            if (state.current == null && paused != null) {
                 Button(
-                    onClick = { readAloud.start(passages, startAt()) },
+                    onClick = { readAloud.start(passages, paused, chapter) },
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp).heightIn(min = 56.dp)
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("पुढे ऐका", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "जिथे थांबवले तिथून",
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                TextButton(
+                    onClick = { readAloud.start(passages, ListenPlace(startAt()), chapter) },
+                    modifier = Modifier.heightIn(min = 56.dp)
+                ) { Text("इथून ऐका") }
+            } else if (state.current == null) {
+                Button(
+                    onClick = { readAloud.start(passages, ListenPlace(startAt()), chapter) },
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp).heightIn(min = 56.dp)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
@@ -100,6 +121,22 @@ fun ListenBar(readAloud: ReadAloud, passages: List<String>, startAt: () -> Int =
                 }
             }
         }
+    }
+}
+
+/**
+ * What a page needs that is read aloud: the voice stops when the page is left, the screen stays on while
+ * listening, and a message helps when the phone has no Marathi voice.
+ */
+@Composable
+fun WhileListening(readAloud: ReadAloud) {
+    val state by readAloud.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { readAloud.pause() }
+    val view = LocalView.current
+    DisposableEffect(state.isPlaying) {
+        view.keepScreenOn = state.isPlaying
+        onDispose { view.keepScreenOn = false }
     }
 
     if (state.needsVoice) {

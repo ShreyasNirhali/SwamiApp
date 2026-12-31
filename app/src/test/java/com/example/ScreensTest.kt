@@ -58,6 +58,15 @@ class ScreensTest {
   }
 
   @Test
+  fun `the logo opens an email to us`() {
+    show { AboutUsScreen(it) }
+    rule.onNodeWithContentDescription("SPSN Technologies Logo").performScrollTo().performClick()
+    val email = shadowOf(rule.activity).nextStartedActivity
+    assertEquals(Intent.ACTION_SENDTO, email.action)
+    assertTrue(email.dataString!!.startsWith("mailto:spsntechnologies@gmail.com?subject="))
+  }
+
+  @Test
   fun `home share button shares the Play Store link`() {
     show { HomeScreen(it) }
     rule.onNodeWithContentDescription("ॲप शेअर करा").performClick()

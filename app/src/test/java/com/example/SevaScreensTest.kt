@@ -3,6 +3,7 @@ package com.example
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
+import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -30,7 +31,10 @@ import com.example.utils.ParayanManager
 import com.example.utils.ReadingPosition
 import com.example.utils.SettingsManager
 import com.example.utils.marathiTime
+import com.example.utils.spokenText
+import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -40,6 +44,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowTextToSpeech
 
 /** The parayan plan, japa history, festivals, reminders and daily thought in the whole app. */
 @RunWith(RobolectricTestRunner::class)
@@ -100,7 +105,6 @@ class SevaScreensTest {
     openApp()
     val next = hasContentDescription("पुढील सुविचार")
     list.performScrollToNode(next)
-    rule.onNodeWithContentDescription("हाच सुविचार ठेवा").performClick()
     val source = rule.onNode(hasText("सारामृत, ", substring = true)).fetchSemanticsNode().config[SemanticsProperties.Text].first().text
     val thought = DailyThoughts.all(rule.activity).first { it.source == source }
     list.performScrollToNode(hasText("  पोथीत वाचा"))
@@ -109,6 +113,28 @@ class SevaScreensTest {
     rule.waitForIdle()
     assertEquals(place, settings.readingPosition.value)
     assertEquals(emptySet<Int>(), parayan.parayan.value!!.read)
+  }
+
+  @Test
+  fun `the thought is read aloud`() {
+    ShadowTextToSpeech.addLanguageAvailability(Locale.forLanguageTag("mr-IN"))
+    openApp()
+    list.performScrollToNode(hasContentDescription("सुविचार ऐका"))
+    fun shown() = rule.onNode(hasText("सारामृत, ", substring = true)).fetchSemanticsNode().config[SemanticsProperties.Text].first().text
+    val first = shown()
+    rule.onNodeWithContentDescription("सुविचार ऐका").performClick()
+    rule.onNodeWithContentDescription("थांबवा").assertIsDisplayed().performClick()
+    rule.onNodeWithContentDescription("सुविचार ऐका").performClick()
+    // Turning the page while listening reads the new one.
+    rule.onNodeWithContentDescription("पुढील सुविचार").performClick()
+    rule.waitForIdle()
+    val thought = DailyThoughts.all(rule.activity).first { it.source == shown() }
+    assertNotEquals(first, thought.source)
+    val voice = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+    rule.runOnUiThread { voice.onInitListener.onInit(TextToSpeech.SUCCESS) }
+    rule.waitForIdle()
+    assertEquals(listOf(spokenText(thought.lines.joinToString(" । "))), voice.spokenTextList)
+    rule.onNodeWithContentDescription("सुविचार ऐका").assertIsDisplayed()
   }
 
   @Test

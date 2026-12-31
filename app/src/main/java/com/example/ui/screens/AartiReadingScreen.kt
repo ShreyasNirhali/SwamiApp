@@ -27,12 +27,7 @@ import com.example.data.Song
 import com.example.data.Texts
 import com.example.utils.SettingsManager
 import com.example.utils.paragraphs
-import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.ui.components.FontSettingsBottomSheet
-import com.example.ui.components.ListenBar
-import com.example.ui.components.spokenPassage
-import com.example.utils.ReadAloud
-import androidx.lifecycle.viewmodel.compose.viewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,12 +41,7 @@ fun AartiReadingScreen(navController: NavController, aartiId: Int) {
 
     var showFontSettings by remember { mutableStateOf(false) }
 
-    val readAloud = viewModel<ReadAloud>()
-    val spoken = readAloud.state.collectAsState().value.current
     val paragraphs = remember(aarti) { paragraphs(aarti.content) }
-    val listState = rememberLazyListState()
-    // The list starts with the song button and a spacer, as one item.
-    LaunchedEffect(spoken) { spoken?.let { listState.animateScrollToItem(it + 1) } }
 
     Scaffold(
         topBar = {
@@ -79,11 +69,9 @@ fun AartiReadingScreen(navController: NavController, aartiId: Int) {
                     }
                 }
             )
-        },
-        bottomBar = { ListenBar(readAloud, paragraphs) }
+        }
     ) { padding ->
         LazyColumn(
-            state = listState,
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
@@ -102,7 +90,7 @@ fun AartiReadingScreen(navController: NavController, aartiId: Int) {
                         fontWeight = if (isBold) FontWeight.Bold else FontWeight.Normal
                     ),
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.fillMaxWidth().spokenPassage(spoken == i),
+                    modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(24.dp))

@@ -41,6 +41,9 @@ import androidx.compose.foundation.Image
 import com.example.data.BookmarkManager
 import com.example.ui.components.SevaNiches
 import com.example.ui.components.ThoughtLeaf
+import com.example.ui.components.WhileListening
+import com.example.utils.ReadAloud
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.utils.ShareThought
 import com.example.data.Texts
 import java.text.SimpleDateFormat
@@ -50,6 +53,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(navController: NavController) {
+    val readAloud = viewModel<ReadAloud>()
+    WhileListening(readAloud)
     val currentDate = SimpleDateFormat("dd MMM yyyy", Locale("mr", "IN")).format(Date())
     
     val context = LocalContext.current
@@ -180,6 +185,7 @@ fun HomeScreen(navController: NavController) {
 
         item {
             ThoughtLeaf(
+                readAloud = readAloud,
                 onOpen = { navController.navigate("charitra_reading/${it.chapter}?stanza=${it.stanza}") },
                 onShare = { context.startActivity(ShareThought.intent(context, it)) }
             )

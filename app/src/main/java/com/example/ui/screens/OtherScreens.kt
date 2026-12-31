@@ -2,6 +2,12 @@ package com.example.ui.screens
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.core.net.toUri
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import com.example.ui.Screen
@@ -12,6 +18,7 @@ import com.example.ui.components.spokenPassage
 import com.example.utils.ReadAloud
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.utils.paragraphs
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
@@ -332,9 +339,22 @@ fun FalshrutiScreen(navController: NavController) {
         )
     }
 }
+private const val CONTACT_EMAIL = "spsntechnologies@gmail.com"
+
+/** Opens the email app of the phone with a message to us. The version in the subject helps to answer it. */
+private fun sendEmail(context: Context) {
+    val subject = Uri.encode("श्री स्वामी समर्थ ॲप ${BuildConfig.VERSION_NAME}: सूचना")
+    try {
+        context.startActivity(Intent(Intent.ACTION_SENDTO, "mailto:$CONTACT_EMAIL?subject=$subject".toUri()))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, "ई-मेल ॲप सापडले नाही. पत्ता: $CONTACT_EMAIL", Toast.LENGTH_LONG).show()
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutUsScreen(navController: NavController) {
+    val context = LocalContext.current
     Scaffold(
         topBar = { 
             TopAppBar(
@@ -463,7 +483,7 @@ fun AboutUsScreen(navController: NavController) {
             Spacer(modifier = Modifier.height(8.dp))
             
             Text(
-                text = "आपल्याला काही सूचना, प्रश्न किंवा तक्रारी असल्यास, कृपया आमच्याशी संपर्क साधा.\n\nई-मेल: spsntechnologies@gmail.com\n\nआपल्या सूचना आणि अभिप्रायांचे आम्ही नेहमीच स्वागत करतो.",
+                text = "आपल्याला काही सूचना, प्रश्न किंवा तक्रारी असल्यास, कृपया आमच्याशी संपर्क साधा.\n\nई-मेल: $CONTACT_EMAIL\n\nआपल्या सूचना आणि अभिप्रायांचे आम्ही नेहमीच स्वागत करतो.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.align(Alignment.Start)
@@ -477,8 +497,13 @@ fun AboutUsScreen(navController: NavController) {
                 modifier = Modifier
                     .size(200.dp)
                     .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClickLabel = "ई-मेल पाठवा") { sendEmail(context) }
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            TextButton(onClick = { sendEmail(context) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(Icons.Default.Email, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("आम्हाला ई-मेल पाठवा", style = MaterialTheme.typography.titleMedium)
+            }
 
             Spacer(modifier = Modifier.height(32.dp))
             

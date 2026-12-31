@@ -46,6 +46,7 @@ import com.example.ui.theme.PothiFont
 import com.example.ui.theme.PothiInk
 import com.example.ui.theme.PothiPaper
 import com.example.ui.theme.PothiRed
+import com.example.utils.ReadAloud
 import kotlinx.coroutines.delay
 
 private val UdbattiSaver = listSaver<Udbatti, Long>(
@@ -54,11 +55,12 @@ private val UdbattiSaver = listSaver<Udbatti, Long>(
 
 /**
  * A suvichar on a loose page of a handwritten pothi, with its red margins. The incense stick under it burns
- * for five minutes, and then the page is turned. It stops while a finger rests on the page.
+ * for five minutes, and then the page is turned. It stops while a finger rests on the page and while the
+ * suvichar is read aloud. The page that shows this leaf also needs [WhileListening].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ThoughtLeaf(onOpen: (DailyThought) -> Unit, onShare: (DailyThought) -> Unit) {
+fun ThoughtLeaf(readAloud: ReadAloud, onOpen: (DailyThought) -> Unit, onShare: (DailyThought) -> Unit) {
     val context = LocalContext.current
     var udbatti by rememberSaveable(stateSaver = UdbattiSaver) { mutableStateOf(Udbatti()) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -78,6 +80,12 @@ fun ThoughtLeaf(onOpen: (DailyThought) -> Unit, onShare: (DailyThought) -> Unit)
     }
     val slot = udbatti.slot(now)
     val thought = remember(slot) { DailyThoughts.at(context, slot) }
+
+    val passages = listOf(thought.lines.joinToString(" । "))
+    val playing = readAloud.state.collectAsState().value.isPlaying
+    LaunchedEffect(playing) { change(if (playing) udbatti::stop else udbatti::light) }
+    // Turning the page while listening reads the new one.
+    LaunchedEffect(thought) { if (playing && !readAloud.has(passages)) readAloud.start(passages) }
 
     Column(
         modifier = Modifier
@@ -122,9 +130,15 @@ fun ThoughtLeaf(onOpen: (DailyThought) -> Unit, onShare: (DailyThought) -> Unit)
             LeafButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "मागील सुविचार") { change { udbatti.turn(it, -1) } }
             Canvas(Modifier.weight(1f).height(44.dp).padding(horizontal = 4.dp)) { udbatti(udbatti.burnt(now), smoking = !stopped) }
             LeafButton(
-                if (stopped) Icons.Default.PlayArrow else Icons.Default.Pause,
-                if (stopped) "सुविचार पुन्हा बदलू द्या" else "हाच सुविचार ठेवा"
-            ) { change(if (stopped) udbatti::light else udbatti::stop) }
+                if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+                if (playing) "थांबवा" else "सुविचार ऐका"
+            ) {
+                when {
+                    playing -> readAloud.pause()
+                    readAloud.has(passages) -> readAloud.resume()
+                    else -> readAloud.start(passages)
+                }
+            }
             LeafButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, "पुढील सुविचार") { change { udbatti.turn(it, 1) } }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
