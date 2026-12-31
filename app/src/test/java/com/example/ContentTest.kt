@@ -86,9 +86,9 @@ class ContentTest {
 
   @Test
   fun `aartis and stotras are complete`() {
-    listOf(Texts.aartis(context), Texts.stotras(context)).forEach { list ->
+    listOf(Texts.aartis(context) to 6, Texts.stotras(context) to 7).forEach { (list, count) ->
       assertEquals(list.indices.toList(), list.map { it.id })
-      assertEquals(6, list.size)
+      assertEquals(count, list.size)
       list.forEach { assertTrue(it.title, it.title.isNotBlank() && it.content.isNotBlank()) }
     }
   }
