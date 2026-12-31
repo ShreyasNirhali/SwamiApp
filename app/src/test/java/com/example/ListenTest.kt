@@ -3,6 +3,7 @@ package com.example
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.activity.ComponentActivity
@@ -157,6 +158,33 @@ class ListenTest {
     assertEquals(ListenPlace(30, 24), settings.listenPlaces.value[1])
     reader.resume()
     assertEquals(reading.substring(24), spoken.last())
+  }
+
+  @Test
+  fun `a voice that does not tell its words also goes on from its place`() {
+    ShadowTextToSpeech.addLanguageAvailability(marathi)
+    val reader = ReadAloud(rule.activity.application)
+    val reading = chapter(1)[30]
+    reader.start(Texts.chapter(rule.activity, 1)!!.stanzas, ListenPlace(30))
+    shadowOf(voice).onInitListener.onInit(TextToSpeech.SUCCESS)
+    val main = Handler(Looper.getMainLooper())
+    main.post {
+      shadowOf(voice).utteranceProgressListener.onStart("1 0 last")
+      main.post {
+        SystemClock.setCurrentTimeMillis(SystemClock.uptimeMillis() + 3000)
+        reader.pause()
+      }
+    }
+    shadowOf(Looper.getMainLooper()).idle()
+    assertEquals(listOf(reading), spoken)
+    assertTrue("${reader.progress()}", reader.progress() in 0.2f..0.8f)
+    reader.resume()
+    assertTrue(spoken.last(), reading.endsWith(" " + spoken.last()))
+    // The slider moves to the start of a word.
+    reader.pause()
+    reader.seek(0f)
+    reader.resume()
+    assertEquals(reading, spoken.last())
   }
 
   @Test

@@ -6,6 +6,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.lifecycle.AndroidViewModel
@@ -40,9 +41,16 @@ class ReadAloud(application: Application) : AndroidViewModel(application) {
     /** The chapter whose place is remembered, or null on the other pages. */
     private var chapter: Int? = null
 
-    /** The letter of the current passage to begin from, and the one the voice has come to. */
+    /** The current passage as it is spoken, and the letter in it to begin from. */
+    private var text = ""
     private var from = 0
+
+    /** The last letter the voice was known to be at, and when that was; 0 while it is silent. */
     private var heard = 0
+    private var heardAt = 0L
+
+    /** Not every voice tells which word it is at. For the others the place is reckoned from the time. */
+    private var tellsWords = false
     private var speech: TextToSpeech? = null
     private var isReady = false
 
@@ -79,6 +87,23 @@ class ReadAloud(application: Application) : AndroidViewModel(application) {
     /** Whether these passages are being read or are paused. */
     fun has(passages: List<String>) = _state.value.current != null && this.passages == passages
 
+    /** How far the voice is in the current passage, from 0 to 1. */
+    fun progress(): Float =
+        if (_state.value.current == null || text.isEmpty()) 0f
+        else ((if (_state.value.isPlaying) position() else from).toFloat() / text.length).coerceIn(0f, 1f)
+
+    /** Moves the voice within the current passage, to the word at [progress]. It stays paused if it was paused. */
+    fun seek(progress: Float) {
+        val current = _state.value.current ?: return
+        val letter = wordAt((text.length * progress).toInt())
+        if (_state.value.isPlaying) {
+            play(current, letter)
+        } else {
+            from = letter
+            savePlace()
+        }
+    }
+
     /** Moves to the next or the previous passage, and stays paused if it was paused. */
     fun skip(by: Int) {
         val current = _state.value.current ?: return
@@ -87,6 +112,7 @@ class ReadAloud(application: Application) : AndroidViewModel(application) {
             play(target, 0)
         } else {
             from = 0
+            text = spokenText(passages[target])
             _state.update { it.copy(current = target) }
             savePlace()
         }
@@ -95,14 +121,16 @@ class ReadAloud(application: Application) : AndroidViewModel(application) {
     fun setSpeed(speed: Float) {
         settings.setSpeechSpeed(speed)
         val current = _state.value.current ?: return
-        if (_state.value.isPlaying) play(current, heard)
+        if (_state.value.isPlaying) play(current, position())
     }
 
     fun dismissVoiceMessage() = _state.update { it.copy(needsVoice = false) }
 
     private fun play(index: Int, letter: Int) {
-        from = letter
-        heard = letter
+        text = spokenText(passages[index])
+        from = letter.coerceIn(0, text.length)
+        heard = from
+        heardAt = 0
         @Suppress("DEPRECATION") // its replacement needs Android 8
         val focus = audio.requestAudioFocus(
             focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN
@@ -122,15 +150,12 @@ class ReadAloud(application: Application) : AndroidViewModel(application) {
 
     private fun speakCurrent() {
         val state = _state.value
-        val index = state.current ?: return
         val speech = speech ?: return
         if (!state.isPlaying) return
 
         val id = ++utterance
-        val text = spokenText(passages[index])
-        val start = from.coerceIn(0, text.length)
         // A phone refuses a text that is longer than its limit, so a long one goes in pieces.
-        val pieces = text.pieces(start, TextToSpeech.getMaxSpeechInputLength() - 1)
+        val pieces = text.pieces(from, TextToSpeech.getMaxSpeechInputLength() - 1)
         if (pieces.isEmpty()) return finished("$id 0 last")
         speech.setSpeechRate(settings.speechSpeed.value)
         pieces.forEachIndexed { i, piece ->
@@ -148,10 +173,13 @@ class ReadAloud(application: Application) : AndroidViewModel(application) {
     private fun finished(id: String) {
         val state = _state.value
         if (id.substringBefore(' ') != utterance.toString() || !id.endsWith("last") || !state.isPlaying) return
+        learnPace()
         val next = (state.current ?: return) + 1
         if (next in passages.indices) {
+            text = spokenText(passages[next])
             from = 0
             heard = 0
+            heardAt = 0
             _state.update { it.copy(current = next) }
             savePlace()
             speakCurrent()
@@ -210,17 +238,18 @@ class ReadAloud(application: Application) : AndroidViewModel(application) {
                 .build()
         )
         speech.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String) = Unit
+            override fun onStart(utteranceId: String) {
+                main.post { voiceIsAt(utteranceId, 0) }
+            }
 
             override fun onDone(utteranceId: String) {
                 main.post { finished(utteranceId) }
             }
 
-            // Phones before Android 8, and some voices, do not tell this. Then the passage starts again.
             override fun onRangeStart(utteranceId: String, start: Int, end: Int, frame: Int) {
                 main.post {
-                    val (id, offset) = utteranceId.split(' ')
-                    if (id == utterance.toString() && _state.value.isPlaying) heard = offset.toInt() + start
+                    tellsWords = true
+                    voiceIsAt(utteranceId, start)
                 }
             }
 
@@ -234,6 +263,34 @@ class ReadAloud(application: Application) : AndroidViewModel(application) {
         return true
     }
 
+    private fun voiceIsAt(utteranceId: String, letter: Int) {
+        val (id, offset) = utteranceId.split(' ')
+        if (id != utterance.toString() || !_state.value.isPlaying) return
+        heard = offset.toInt() + letter
+        heardAt = SystemClock.elapsedRealtime()
+    }
+
+    private fun lettersSince(time: Long) =
+        (SystemClock.elapsedRealtime() - time) / 1000f * lettersPerSecond * settings.speechSpeed.value
+
+    /** The letter the voice is at now, always the first of a word. */
+    private fun position(): Int = when {
+        tellsWords || heardAt == 0L -> heard
+        else -> maxOf(heard, wordAt(heard + lettersSince(heardAt).toInt()))
+    }
+
+    private fun wordAt(letter: Int): Int = text.lastIndexOf(' ', letter.coerceIn(0, text.length) - 1) + 1
+
+    /** Makes the reckoning fit the voice of this phone, each time it has finished a passage. */
+    private fun learnPace() {
+        if (tellsWords || heardAt == 0L) return
+        val seconds = (SystemClock.elapsedRealtime() - heardAt) / 1000f
+        val letters = text.length - heard
+        if (letters >= 20 && seconds >= 1) {
+            lettersPerSecond = (letters / seconds / settings.speechSpeed.value).coerceIn(5f, 30f)
+        }
+    }
+
     private fun savePlace() {
         val chapter = chapter ?: return
         val current = _state.value.current ?: return
@@ -242,9 +299,10 @@ class ReadAloud(application: Application) : AndroidViewModel(application) {
 
     private fun silence() {
         if (_state.value.isPlaying) {
-            from = heard
+            from = position()
             savePlace()
         }
+        heardAt = 0
         utterance++
         speech?.stop()
         @Suppress("DEPRECATION")
@@ -264,6 +322,8 @@ class ReadAloud(application: Application) : AndroidViewModel(application) {
 
     companion object {
         const val GOOGLE_VOICE = "com.google.android.tts"
+        /** How fast a Marathi voice reads at normal speed, vowel signs counted; a guess until [learnPace]. */
+        private var lettersPerSecond = 13f
         private val MARATHI = Locale.forLanguageTag("mr-IN")
     }
 }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import com.example.data.DailyThoughts
 import com.example.data.FestivalKind
 import com.example.data.Festivals
@@ -124,7 +126,15 @@ class SevaScreensTest {
     val first = shown()
     rule.onNodeWithContentDescription("सुविचार ऐका").performClick()
     rule.onNodeWithContentDescription("थांबवा").assertIsDisplayed().performClick()
+    // The slider moves the voice, and it goes on from there.
+    val slider = rule.onNodeWithContentDescription("सुविचार कुठपर्यंत ऐकला")
+    slider.performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
+    rule.waitForIdle()
+    val place = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current
+    assertEquals(0.5f, place, 0.2f)
     rule.onNodeWithContentDescription("सुविचार ऐका").performClick()
+    rule.waitForIdle()
+    assertEquals(place, slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current, 0.001f)
     // Turning the page while listening reads the new one.
     rule.onNodeWithContentDescription("पुढील सुविचार").performClick()
     rule.waitForIdle()

@@ -46,16 +46,13 @@ object DailyThoughts {
 }
 
 /**
- * The incense stick beside the suvichar. It burns with the clock, so everyone sees the same verse, until the
+ * The time of the suvichar, like an incense stick (udbatti). It burns with the clock, so everyone sees the same verse, until the
  * reader stops it or turns the page: then it goes on from there.
  */
 data class Udbatti(val shift: Long = 0, val stoppedAt: Long? = null) {
     private fun time(now: Long) = (stoppedAt ?: now) + shift
 
     fun slot(now: Long): Long = Math.floorDiv(time(now), DailyThoughts.SLOT_MILLIS)
-
-    /** How much has burnt, from 0 to 1. */
-    fun burnt(now: Long): Float = Math.floorMod(time(now), DailyThoughts.SLOT_MILLIS) / DailyThoughts.SLOT_MILLIS.toFloat()
 
     /** To the next (1) or the last (-1) suvichar, with a new stick. */
     fun turn(now: Long, by: Int): Udbatti = copy(shift = shift + (slot(now) + by) * DailyThoughts.SLOT_MILLIS - time(now))

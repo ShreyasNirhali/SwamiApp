@@ -268,15 +268,13 @@ class SevaTest {
     val slot = start / DailyThoughts.SLOT_MILLIS
     val stick = Udbatti()
     assertEquals(slot, stick.slot(start + 150_000))
-    assertEquals(0.5f, stick.burnt(start + 150_000), 0.001f)
     val stopped = stick.stop(start + 150_000)
     assertEquals(slot, stopped.slot(start + 9_000_000))
     val lit = stopped.light(start + 9_000_000)
-    assertEquals(0.5f, lit.burnt(start + 9_000_000), 0.001f)
+    assertEquals(slot, lit.slot(start + 9_149_999))
     assertEquals(slot + 1, lit.slot(start + 9_150_000))
     val turned = stick.turn(start + 150_000, 1)
     assertEquals(slot + 1, turned.slot(start + 150_000))
-    assertEquals(0f, turned.burnt(start + 150_000), 0.001f)
     assertEquals(slot, turned.turn(start + 150_000, -1).slot(start + 150_000))
     assertEquals(slot + 1, stopped.turn(start + 200_000, 1).slot(start + 9_000_000))
   }
