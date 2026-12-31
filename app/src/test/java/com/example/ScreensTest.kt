@@ -80,6 +80,28 @@ class ScreensTest {
     )
   }
 
+  private fun assertWholeSwamiPicture() {
+    show { HomeScreen(it) }
+    val picture = rule.activity.getDrawable(R.drawable.swami_custom)!!
+    val shown = rule.onNodeWithContentDescription("श्री स्वामी समर्थ").assertIsDisplayed().fetchSemanticsNode()
+    assertEquals(
+      picture.intrinsicWidth.toFloat() / picture.intrinsicHeight,
+      shown.size.width.toFloat() / shown.size.height,
+      0.01f
+    )
+    assertEquals(shown.size.height.toFloat(), shown.boundsInRoot.height, 1f)
+  }
+
+  @Test fun `home shows the whole Swami picture on a phone`() = assertWholeSwamiPicture()
+
+  @Test
+  @Config(qualifiers = "w800dp-h1280dp-xhdpi")
+  fun `home shows the whole Swami picture on an upright tablet`() = assertWholeSwamiPicture()
+
+  @Test
+  @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+  fun `home shows the whole Swami picture on a sideways tablet`() = assertWholeSwamiPicture()
+
   @Test
   fun `japa count survives recreating the screen`() {
     val restoration = StateRestorationTester(rule)

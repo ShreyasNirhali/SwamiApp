@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -315,21 +316,26 @@ fun BookmarkedAdhyayCard(adhyayIndex: Int, onClick: () -> Unit) {
     }
 }
 
+/** Always shows the whole picture: its card keeps the picture's shape and stays shorter than the screen. */
 @Composable
 fun ModernHeader(currentDate: String) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(220.dp)
-            .clip(RoundedCornerShape(24.dp)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.swami_custom),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
+    val picture = painterResource(id = R.drawable.swami_custom)
+    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Card(
+            modifier = Modifier
+                .heightIn(max = maxHeight)
+                .aspectRatio(picture.intrinsicSize.width / picture.intrinsicSize.height)
+                .clip(RoundedCornerShape(24.dp)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        ) {
+            Image(
+                painter = picture,
+                contentDescription = "श्री स्वामी समर्थ",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 
