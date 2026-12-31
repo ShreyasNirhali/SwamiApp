@@ -7,11 +7,8 @@ import org.json.JSONObject
 /** One chapter of the Saramrut. Each stanza is shown as its own paragraph. */
 data class Chapter(val description: String, val stanzas: List<String>)
 
-/** A sung version on the internet, which the app only links to. */
-data class Song(val singer: String, val url: String)
-
 /** An aarti or a stotra. */
-data class Prayer(val id: Int, val title: String, val content: String, val song: Song? = null)
+data class Prayer(val id: Int, val title: String, val content: String)
 
 /** A mantra for the japamala. [id] is saved on the phone with its count, so it must never change. */
 data class Mantra(val id: String, val title: String, val text: String)
@@ -81,8 +78,7 @@ object Texts {
             Prayer(
                 id = prayer.getInt("id"),
                 title = prayer.getString("title"),
-                content = prayer.getJSONArray("lines").strings().joinToString("\n"),
-                song = prayer.optJSONObject("song")?.let { Song(it.getString("singer"), it.getString("url")) }
+                content = prayer.getJSONArray("lines").strings().joinToString("\n")
             )
         }
     }
